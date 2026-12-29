@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>待辦事項</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f7f3;
+        --surface: #ffffff;
+        --surface-2: #eef3ee;
+        --done-bg: #e9ebe9;
+        --text: #1e2a24;
+        --dim: #64736a;
+        --border: #dde5dd;
+        --accent: #176b4d;
+        --accent-soft: #e2efe7;
+        --on-accent: #ffffff;
+        --danger: #c94f30;
+        --danger-soft: #fbe9e2;
+        --warn-bg: #fdf3e3;
+        --warn-text: #7a5410;
+        --card-border: #000000;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121714;
+          --surface: #1c2420;
+          --surface-2: #232d28;
+          --done-bg: #2b312d;
+          --text: #edf3ee;
+          --dim: #9fb0a4;
+          --border: #2e3a33;
+          --accent: #3dbb8a;
+          --accent-soft: #1d3a2d;
+          --on-accent: #07251a;
+          --danger: #ff9a7d;
+          --danger-soft: #3d241c;
+          --warn-bg: #38301c;
+          --warn-text: #f0d48a;
+          --card-border: #000000;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font: inherit; cursor: pointer; color: inherit; }
+      input, select, textarea { font: inherit; color: var(--text); }
+      input::placeholder, textarea::placeholder { color: var(--dim); opacity: .75; }
+      main { max-width: 768px; margin: 0 auto; padding: 20px 16px 96px; display: flex; flex-direction: column; }
+      @media (min-width: 640px) { main { padding-left: 24px; padding-right: 24px; } }
+
+      /* 概覽 */
+      .overview { order: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+      .date-line { margin: 0; font-size: 0.9rem; color: var(--dim); }
+      h1 { margin: 4px 0 0; font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.01em; }
+      h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+      .summary { margin: 6px 0 0; font-size: 0.9rem; color: var(--dim); }
+      .summary .over { color: var(--danger); font-weight: 600; }
+      .overview-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+      .status { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--dim); }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: #f9a825; flex: none; }
+      .dot.on { background: var(--accent); }
+      .dot.off { background: var(--danger); }
+      .progress-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+      .progress-row[hidden] { display: none; }
+      .progress-track { height: 8px; width: 112px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+      .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s; }
+      .tool-btn {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 999px; padding: 6px 14px; font-size: 0.9rem;
+      }
+
+      .banner {
+        display: none; order: 2; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+        background: var(--warn-bg); color: var(--warn-text); font-size: 0.92rem; line-height: 1.6;
+      }
+      .banner.show { display: block; }
+      .banner pre { background: rgba(0,0,0,0.08); padding: 10px; border-radius: 8px; font-size: 0.82rem; margin: 8px 0; white-space: pre-wrap; word-break: break-all; }
+
+      /* 長輩版入口 */
+      .elder-entry {
+        order: 3; margin-top: 20px; width: 100%; display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; border: none; border-radius: 16px; background: #000; color: #fff;
+        padding: 16px 20px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      }
+      .elder-entry:active { transform: scale(0.995); }
+      .elder-entry .t { display: block; font-size: 1.25rem; font-weight: 700; }
+      .elder-entry .s { display: block; margin-top: 2px; font-size: 0.9rem; opacity: .8; }
+      .elder-entry .arrow { font-size: 1.5rem; font-weight: 700; }
+      .elder-hint { display: none; order: 3; margin-top: 16px; border-radius: 16px; background: var(--accent-soft); padding: 12px 16px; font-size: 1.25rem; line-height: 1.6; font-weight: 500; }
+      .elder-back {
+        display: none; border: 2px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 16px; padding: 12px 16px; font-size: 1.1rem; font-weight: 700; flex: none;
+      }
+
+      /* 新增 */
+      .add-box { order: 4; margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 14px; }
+      .add-row { display: flex; gap: 8px; }
+      .add-row input[type="text"] {
+        flex: 1; min-width: 0; font-size: 1rem; padding: 12px 16px; border: none;
+        border-radius: 16px; background: var(--surface-2); outline: none;
+      }
+      .add-row input[type="text"]:focus { box-shadow: 0 0 0 2px var(--accent); }
+      .add-btn {
+        background: var(--accent); color: var(--on-accent); border: none; flex: none;
+        border-radius: 16px; padding: 12px 20px; font-size: 1rem; font-weight: 600;
+      }
+      .voice-btn {
+        border: none; background: var(--accent-soft); color: var(--accent); flex: none;
+        width: 48px; height: 48px; border-radius: 16px; font-size: 1.15rem;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+      }
+      .voice-btn .vlabel { display: none; }
+      .voice-btn.listening { background: #e53935; color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+      @keyframes pulse { 50% { opacity: .65; } }
+      @media (prefers-reduced-motion: reduce) { .voice-btn.listening { animation: none; } }
+      .voice-status { margin: 8px 0 0; font-size: 0.9rem; font-weight: 500; color: var(--dim); }
+      .voice-status.listening { color: #e53935; }
+      .form-error { margin: 8px 0 0; font-size: 0.9rem; color: var(--danger); }
+
+      .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+      .tag-row .tag-label { margin-right: 2px; font-size: 0.9rem; font-weight: 600; color: var(--dim); }
+      .tag-chip {
+        border: none; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 700;
+        box-shadow: 0 1px 2px rgba(0,0,0,.15);
+      }
+      .tag-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+      .ghost-chip {
+        border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 600;
+        background: none; color: var(--dim);
+      }
+      .ghost-chip.dashed { border: 2px dashed var(--dim); }
+      .ghost-chip.solid { border: 2px solid var(--border); }
+
+      .panel { margin-top: 12px; background: var(--surface-2); border-radius: 16px; padding: 12px; }
+      .panel[hidden] { display: none; }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .panel-head p { margin: 0; font-size: 0.9rem; font-weight: 600; }
+      .panel-head button { border: none; background: none; border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; color: var(--dim); }
+      .tag-admin-row { margin-top: 8px; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
+      .tag-admin-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .tag-badge { border-radius: 6px; padding: 4px 10px; font-size: 0.9rem; font-weight: 700; }
+      .tag-count { font-size: 0.9rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+      .spacer { flex: 1; }
+      .mini-btn { border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 600; background: none; border: 1px solid var(--border); color: var(--text); }
+      .mini-btn.active { border-color: transparent; color: #fff; }
+      .mini-btn.danger { border: none; color: var(--danger); padding: 6px 12px; }
+      .mini-btn.danger-solid { border: none; background: var(--danger); color: #fff; }
+      .tag-admin-sub { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+      .tag-admin-sub .row { display: flex; gap: 8px; }
+      .tag-admin-sub input[type="text"], .panel input[type="text"] {
+        flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--surface);
+        border-radius: 12px; padding: 8px 12px; font-size: 1rem; outline: none;
+      }
+      .tag-admin-sub input[type="text"]:focus, .panel input[type="text"]:focus { border-color: var(--accent); }
+      .color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+      .color-row .tag-label { margin-right: 2px; font-size: 0.9rem; font-weight: 600; color: var(--dim); }
+      .color-dot { width: 36px; height: 36px; min-height: 36px; border: none; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+      .color-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--text); }
+      .confirm-text { font-size: 0.9rem; color: var(--danger); }
+      .clear-filter { border: none; background: none; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-top: 6px; }
+
+      .quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+      .expand-btn { border: none; background: none; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 500; color: var(--accent); }
+      .quick-chip { border: none; background: none; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 500; color: var(--dim); }
+      .quick-chip[aria-pressed="true"] { color: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+
+      .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+      .detail-grid[hidden] { display: none; }
+      .field label { display: block; font-size: 0.9rem; font-weight: 500; color: var(--dim); margin-bottom: 4px; }
+      .field input, .field select, .field textarea {
+        width: 100%; border: 1px solid var(--border); background: var(--surface);
+        border-radius: 12px; padding: 8px 12px; font-size: 1rem; outline: none;
+      }
+      .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+      .field textarea { min-height: 64px; resize: vertical; }
+      .field.wide { grid-column: span 2; }
+      @media (max-width: 480px) { .detail-grid { grid-template-columns: 1fr; } .field.wide { grid-column: span 1; } }
+
+      /* 篩選 / 排序 / 搜尋 */
+      .controls { order: 5; margin-top: 24px; }
+      .controls-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+      .filter-btn {
+        border: none; border-radius: 12px; padding: 8px 14px; font-size: 0.9rem; font-weight: 700;
+        background: #757575; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15);
+      }
+      .filter-btn[aria-pressed="true"] { background: #000; }
+      .filter-btn .n {
+        margin-left: 6px; border-radius: 999px; background: rgba(255,255,255,.3);
+        padding: 2px 6px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+      }
+      .sort-select {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 999px; padding: 8px 12px; font-size: 0.9rem;
+      }
+      .tag-filter-line { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.9rem; }
+      .tag-filter-line.show { display: flex; }
+      .tag-filter-line .dim { color: var(--dim); }
+      .search {
+        width: 100%; margin-top: 12px; font-size: 1rem; padding: 10px 16px;
+        border: 1px solid var(--border); border-radius: 16px; background: var(--surface); outline: none;
+      }
+      .search:focus { border-color: var(--accent); }
+      .hint-line { margin: 10px 0 0; font-size: 0.9rem; color: var(--dim); }
+
+      .elder-filters { display: none; order: 5; margin-top: 20px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+      /* 卡片 */
+      .list-wrap { order: 6; margin-top: 12px; }
+      .list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .card {
+        display: flex; overflow: hidden; border: 2px solid var(--card-border); border-radius: 16px;
+        background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); cursor: pointer;
+      }
+      .card:active { transform: scale(0.995); }
+      .card.done { background: var(--done-bg); }
+      .strip { width: 14px; flex: none; align-self: stretch; }
+      @media (min-width: 640px) { .strip { width: 18px; } }
+      .card-inner { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 12px; }
+      @media (min-width: 640px) { .card-inner { padding: 16px; } }
+      .check {
+        margin-top: 2px; width: 36px; height: 36px; flex: none; border-radius: 50%;
+        border: 2px solid #000; background: var(--surface); color: transparent;
+        display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; padding: 0;
+      }
+      .card.done .check { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+      .card-body { flex: 1; min-width: 0; }
+      .card-title { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 500; word-break: break-word; }
+      .card.done .card-title { color: var(--dim); text-decoration: line-through; }
+      .important-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e53935; margin-right: 6px; vertical-align: middle; }
+      .card-notes { margin: 4px 0 0; font-size: 0.9rem; color: var(--dim); white-space: pre-wrap; word-break: break-word; }
+      .card-meta { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.75rem; }
+      .badge { border-radius: 6px; padding: 4px 8px; font-weight: 600; color: #fff; }
+      .badge.assignee { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+      .ts { width: 100%; color: var(--dim); font-variant-numeric: tabular-nums; }
+      .card-side { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+      .edit-btn {
+        display: flex; align-items: center; gap: 4px; border: 2px solid var(--border); background: var(--surface);
+        color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 700; white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(0,0,0,.08);
+      }
+      .move-btn { border: none; background: none; width: 36px; height: 32px; min-height: 32px; border-radius: 999px; color: var(--dim); font-size: 1rem; }
+      .elder-edit-btn { display: none; }
+
+      @keyframes important-blink {
+        0%, 100% { background-color: #e53935; box-shadow: 0 0 0 0 rgba(229,57,53,.55); }
+        50% { background-color: #8e1414; box-shadow: 0 0 0 5px rgba(229,57,53,.15); }
+      }
+      .important-blink { animation: important-blink 1s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) { .important-blink { animation: none; } }
+
+      /* 卡片內編輯 */
+      .card.editing { display: block; cursor: default; }
+      .card.editing:active { transform: none; }
+      .edit-head {
+        display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 16px;
+        background: #000; color: rgba(255,255,255,.85); font-size: 0.75rem; font-variant-numeric: tabular-nums;
+      }
+      .edit-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+      .edit-form .detail-grid { margin-top: 0; border-top: none; padding-top: 0; }
+      .edit-title-row { display: flex; gap: 8px; }
+      .edit-title-row input {
+        flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--surface);
+        border-radius: 12px; padding: 8px 12px; font-size: 1rem; outline: none;
+      }
+      .edit-title-row input:focus { border-color: var(--accent); }
+      .edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .btn-save { background: var(--accent); color: var(--on-accent); border: none; border-radius: 999px; padding: 8px 20px; font-weight: 600; }
+      .btn-cancel { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 8px 20px; }
+      .btn-delete { background: none; border: none; color: var(--danger); border-radius: 999px; padding: 8px 16px; }
+      .btn-delete-solid { background: var(--danger); color: #fff; border: none; border-radius: 999px; padding: 8px 16px; font-weight: 600; }
+
+      .done-section { margin-top: 28px; }
+      .done-toggle { border: none; background: none; border-radius: 999px; padding: 4px 8px; font-size: 0.9rem; font-weight: 600; color: var(--dim); }
+      .done-section .list { margin-top: 8px; }
+      .empty { text-align: center; padding: 56px 16px; color: var(--dim); }
+      .empty .big-check { font-size: 2.25rem; color: var(--text); }
+      .empty p { margin: 8px 0 0; }
+
+      details.setup { order: 7; margin-top: 36px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding: 6px 16px; }
+      details.setup summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+      details.setup ol { line-height: 1.9; padding-left: 1.4em; }
+      details.setup pre { background: var(--bg); padding: 12px; border-radius: 8px; font-size: 0.85rem; white-space: pre-wrap; word-break: break-all; }
+      details.setup .note { color: var(--dim); font-size: 0.9rem; line-height: 1.7; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(20px); background: #000; color: #fff;
+        padding: 10px 18px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; opacity: 0;
+        pointer-events: none; transition: opacity .25s, transform .25s; z-index: 60; max-width: calc(100vw - 2rem); text-align: center;
+        box-shadow: 0 8px 24px rgba(0,0,0,.25);
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .toast.error { background: var(--danger); color: #fff; }
+
+      /* 長輩版：同一個清單，字大、操作簡單 */
+      body.elder .elder-entry { display: none; }
+      body.elder .elder-hint { display: block; }
+      body.elder .elder-back { display: block; }
+      body.elder .overview-side .progress-row, body.elder #exportBtn { display: none; }
+      body.elder .date-line { font-size: 1.25rem; font-weight: 500; }
+      body.elder h1 { font-size: 2.5rem; }
+      @media (min-width: 640px) { body.elder h1 { font-size: 3rem; } }
+      body.elder .summary { font-size: 1.25rem; font-weight: 700; }
+      body.elder .controls { display: none; }
+      body.elder .elder-filters { display: grid; }
+      body.elder .elder-filters button {
+        border: 2px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 16px; padding: 16px 8px; font-size: 1.25rem; font-weight: 700;
+        box-shadow: 0 1px 2px rgba(0,0,0,.08);
+      }
+      body.elder .elder-filters button[aria-pressed="true"] { background: #000; color: #fff; border-color: #000; }
+      body.elder .elder-filters .n { display: block; margin-top: 2px; font-size: 1.1rem; opacity: .8; font-variant-numeric: tabular-nums; }
+      body.elder .add-box { order: 8; margin-top: 28px; border: 2px solid var(--border); border-radius: 24px; padding: 16px; }
+      body.elder .add-box .tag-row, body.elder .quick-row, body.elder .detail-grid, body.elder .panel { display: none !important; }
+      body.elder .add-label { display: block !important; font-size: 1.25rem; font-weight: 700; margin-bottom: 10px; }
+      body.elder .add-row { flex-wrap: wrap; }
+      body.elder .voice-btn { order: -1; width: 100%; height: auto; padding: 16px; border-radius: 16px; background: var(--accent); color: var(--on-accent); font-size: 1.4rem; font-weight: 700; }
+      body.elder .voice-btn .vlabel { display: inline; }
+      body.elder .voice-btn.listening { background: #e53935; color: #fff; }
+      body.elder .add-row input[type="text"] { font-size: 1.25rem; padding: 16px; }
+      body.elder .add-btn { font-size: 1.25rem; padding: 16px 24px; }
+      body.elder .voice-status { font-size: 1.1rem; line-height: 1.6; }
+      body.elder .list { gap: 12px; }
+      body.elder .card { border-radius: 24px; flex-direction: column; }
+      body.elder .card-main { display: flex; }
+      body.elder .strip { width: 18px; }
+      body.elder .card-inner { padding: 16px; }
+      body.elder .check { width: 56px; height: 56px; font-size: 1.9rem; border-width: 4px; border-color: var(--dim); align-self: center; order: 2; }
+      body.elder .card.done .check { border-color: var(--accent); }
+      body.elder .card-title { font-size: 1.6rem; font-weight: 700; line-height: 1.35; }
+      body.elder .card-notes { font-size: 1.1rem; margin-top: 6px; }
+      body.elder .card-meta { font-size: 1rem; }
+      body.elder .badge { border-radius: 8px; padding: 4px 10px; font-size: 1.1rem; font-weight: 700; }
+      body.elder .ts { font-size: 1rem; }
+      body.elder .card-side { display: none; }
+      body.elder .elder-edit-btn {
+        display: block; width: 100%; border: none; border-top: 2px solid var(--border);
+        background: var(--accent-soft); color: var(--accent); padding: 14px 16px;
+        font-size: 1.25rem; font-weight: 700; text-align: center;
+      }
+      body.elder .card.done .elder-edit-btn { background: var(--done-bg); }
+      body.elder .important-badge { border-radius: 8px; padding: 2px 8px; font-size: 1.1rem; }
+      body.elder .edit-head { font-size: 1rem; padding: 12px 16px; }
+      body.elder .edit-head .edit-head-title { display: block; width: 100%; font-size: 1.25rem; font-weight: 700; color: #fff; }
+      body.elder .edit-form { padding: 16px; gap: 16px; }
+      body.elder .edit-form .field label { font-size: 1.1rem; font-weight: 700; }
+      body.elder .edit-form .field input, body.elder .edit-form .field select, body.elder .edit-form .field textarea {
+        background: var(--surface-2); border: none; border-radius: 16px; padding: 14px 16px; font-size: 1.25rem;
+      }
+      body.elder .edit-form .detail-grid { display: grid !important; }
+      body.elder .edit-title-row { flex-wrap: wrap; }
+      body.elder .edit-title-row input { background: var(--surface-2); border: none; border-radius: 16px; padding: 14px 16px; font-size: 1.4rem; font-weight: 700; }
+      body.elder .edit-title-row .voice-btn { width: 100%; }
+      body.elder .tag-chip { padding: 10px 20px; font-size: 1.25rem; }
+      body.elder .tag-row .tag-label { font-size: 1.25rem; }
+      body.elder .btn-save { flex: 1; border-radius: 16px; padding: 16px; font-size: 1.4rem; font-weight: 700; }
+      body.elder .btn-cancel { border: 2px solid var(--border); border-radius: 16px; padding: 16px 24px; font-size: 1.4rem; font-weight: 700; }
+      body.elder .btn-delete { font-size: 1.25rem; font-weight: 700; padding: 8px 16px; }
+      body.elder .btn-delete-solid { border-radius: 16px; padding: 12px 24px; font-size: 1.25rem; }
+      body.elder .empty { font-size: 1.4rem; font-weight: 500; }
+      body.elder .empty .big-check { font-size: 3.75rem; }
+      body.elder details.setup { display: none; }
+      .add-label { display: none; }
+      .important-badge { display: none; }
+      body.elder .important-badge { display: inline-block; background: #e53935; color: #fff; font-weight: 700; margin-right: 8px; vertical-align: middle; }
+      body.elder .important-dot { display: none; }
+      .edit-head-title { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="overview">
+        <div>
+          <p class="date-line" id="dateLine"></p>
+          <h1 id="headline">待辦事項</h1>
+          <p class="summary" id="summaryLine"></p>
+        </div>
+        <div class="overview-side">
+          <button class="elder-back" id="elderBack">一般版</button>
+          <span class="status"><span class="dot" id="dot"></span><span id="statusText">連線中…</span></span>
+          <div class="progress-row" id="progressRow" hidden>
+            <div class="progress-track" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="progressBar">
+              <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <span id="progressText">0%</span>
+          </div>
+          <button class="tool-btn" id="exportBtn">⬇ 匯出 HTML</button>
+        </div>
+      </section>
+
+      <div class="banner" id="errorBanner" role="alert"></div>
+
+      <button class="elder-entry" id="elderEntry" aria-label="切換到長輩版（大字）">
+        <span>
+          <span class="t">長輩版（大字）</span>
+          <span class="s">同一個清單，字放大、點卡片就完成，資料同步</span>
+        </span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
+      <p class="elder-hint">做完一件，就點一下那張卡片。再點一次可以復原。要改內容，點卡片下面的「修改這件事」。</p>
+
+      <section class="add-box" aria-label="新增待辦">
+        <label class="add-label" for="newTitle">新增一件事</label>
+        <div class="add-row">
+          <input type="text" id="newTitle" placeholder="要做什麼？例如：訂餐廳、買牛奶…" autocomplete="off" aria-label="新增待辦事項" />
+          <button class="voice-btn" id="voiceAdd" aria-label="語音輸入：用說的新增待辦事項" title="語音輸入">🎤<span class="vlabel" id="voiceAddLabel">用說的新增</span></button>
+          <button class="add-btn" id="addBtn">新增</button>
+        </div>
+        <p class="voice-status" id="voiceAddStatus" role="status">點麥克風可以用說的輸入（中文），說完檢查一下再按「新增」。</p>
+        <p class="form-error" id="addError" role="alert" hidden></p>
+
+        <div class="tag-row" id="tagRow" role="group" aria-label="標籤"></div>
+
+        <div class="panel" id="tagManager" hidden aria-label="標籤管理"></div>
+
+        <div class="panel" id="newTagPanel" hidden>
+          <div style="display:flex; gap:8px">
+            <input type="text" id="newTagName" placeholder="標籤名稱，例如：家裡、工作、旅行" aria-label="新標籤名稱" autocomplete="off" />
+            <button class="mini-btn" id="createTagBtn" style="border:none; font-weight:700">建立</button>
+          </div>
+          <p class="form-error" id="newTagError" role="alert" hidden></p>
+          <div class="color-row" id="newTagColors" role="group" aria-label="標籤顏色"></div>
+        </div>
+
+        <div class="quick-row">
+          <button class="expand-btn" id="expandBtn" aria-expanded="false">＋ 到期日 / 負責人 / 備註</button>
+          <span id="quickChips">
+            <button class="quick-chip" id="quickToday" aria-pressed="false">今天</button>
+            <button class="quick-chip" id="quickTomorrow" aria-pressed="false">明天</button>
+            <button class="quick-chip" id="quickImportant" aria-pressed="false">重要</button>
+          </span>
+        </div>
+
+        <div class="detail-grid" id="addDetail" hidden>
+          <div class="field">
+            <label for="newDue">到期日</label>
+            <input type="date" id="newDue" aria-label="到期日" />
+          </div>
+          <div class="field">
+            <label for="newPriority">優先順序</label>
+            <select id="newPriority" aria-label="優先順序">
+              <option value="high">重要</option>
+              <option value="normal" selected>一般</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="newAssignee">負責人</label>
+            <input type="text" id="newAssignee" placeholder="誰來做？（可留空）" list="peopleList" autocomplete="off" aria-label="負責人" />
+          </div>
+          <div class="field wide">
+            <label for="newNotes">備註</label>
+            <textarea id="newNotes" placeholder="補充說明（可留空）" aria-label="備註"></textarea>
+          </div>
+        </div>
+        <datalist id="peopleList"></datalist>
+      </section>
+
+      <div class="elder-filters" role="group" aria-label="長輩版篩選">
+        <button data-elder-filter="open" aria-pressed="true">還沒做<span class="n" data-elder-count="open"></span></button>
+        <button data-elder-filter="today" aria-pressed="false">今天要做<span class="n" data-elder-count="today"></span></button>
+        <button data-elder-filter="done" aria-pressed="false">做完了<span class="n" data-elder-count="done"></span></button>
+      </div>
+
+      <section class="controls" aria-label="篩選與排序">
+        <div class="controls-top">
+          <div class="filters" id="filters" role="group" aria-label="依時間篩選">
+            <button class="filter-btn" data-filter="all" aria-pressed="true">✓ 全部<span class="n" data-count="all" hidden></span></button>
+            <button class="filter-btn" data-filter="today" aria-pressed="false">今天<span class="n" data-count="today" hidden></span></button>
+            <button class="filter-btn" data-filter="later" aria-pressed="false">之後</button>
+            <button class="filter-btn" data-filter="overdue" aria-pressed="false">逾期<span class="n" data-count="overdue" hidden></span></button>
+            <button class="filter-btn" data-filter="done" aria-pressed="false">已完成<span class="n" data-count="done" hidden></span></button>
+          </div>
+          <span class="spacer"></span>
+          <label for="sortMode" style="position:absolute; left:-9999px">排序方式</label>
+          <select class="sort-select" id="sortMode" aria-label="排序方式">
+            <option value="created" selected>依新增日期（新到舊）</option>
+            <option value="manual">手動排序</option>
+            <option value="due">依到期日</option>
+            <option value="priority">依優先順序</option>
+          </select>
+        </div>
+        <div class="tag-filter-line" id="tagFilterLine"></div>
+        <input type="search" class="search" id="search" placeholder="搜尋事項、備註或負責人" autocomplete="off" aria-label="搜尋事項" />
+        <p class="hint-line" id="hintLine" hidden>點一下卡片就能打勾完成，再點一次重新打開；要改內容請點卡片右邊的「編輯」。</p>
+      </section>
+
+      <section class="list-wrap" aria-label="待辦事項">
+        <div id="listArea"></div>
+      </section>
+
+      <details class="setup">
+        <summary>部署到 GitHub Pages 的步驟</summary>
+        <ol>
+          <li>按上方「⬇ 匯出 HTML」，會下載一個 <strong>index.html</strong> 檔（檔名不要改）。</li>
+          <li>到 GitHub 建立一個新的 repository（例如取名 <strong>todo</strong>，設為 Public）。</li>
+          <li>在 repo 頁面點「uploading an existing file」，把 index.html 上傳上去並 Commit。</li>
+          <li>進 repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
+          <li>等約 1 分鐘，頁面上方會出現網址（像 <strong>你的帳號.github.io/todo</strong>），把這個網址分享給家人，手機、電腦打開都是同一份清單、即時同步。</li>
+        </ol>
+        <p class="note">資料放在 Firebase Realtime Database（專案 todo-f6285）的 <strong>todos</strong>（事項）與 <strong>lists</strong>（標籤）節點。如果打開網頁出現「連不上資料庫」或標籤無法儲存，到 Firebase 主控台 → Realtime Database → 規則，把規則改成下面這樣並發布（舊版只有 todos 的規則要補上 lists，標籤管理才能同步）：</p>
+        <pre id="rulesText">{
+  "rules": {
+    "todos": {
+      ".read": true,
+      ".write": true
+    },
+    "lists": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</pre>
+        <button class="tool-btn" id="copyRules">複製規則</button>
+        <p class="note"><strong>安全提醒：</strong>上面的規則代表「任何知道網址（或資料庫位置）的人，不用登入就能看、改、甚至刪除整份清單」。家人共用很方便，但請不要把網址公開貼到網路上，也不要在清單裡放密碼、證件號碼等敏感資料。想更安全，之後可以請 Muse 幫忙加上 Google 登入，只允許家人帳號存取，規則會改成類似：</p>
+        <pre>{
+  "rules": {
+    "todos": {
+      ".read": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')",
+      ".write": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')"
+    },
+    "lists": {
+      ".read": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')",
+      ".write": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')"
+    }
+  }
+}</pre>
+      </details>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+      var firebaseConfig = {
+        apiKey: "AIzaSyDLrSxvbL_sYfVioLgdLeECY0MmRWxarPQ",
+        authDomain: "todo-f6285.firebaseapp.com",
+        databaseURL: "https://todo-f6285-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "todo-f6285",
+        storageBucket: "todo-f6285.firebasestorage.app",
+        messagingSenderId: "879078277684",
+        appId: "1:879078277684:web:011cadd352e99decc58061",
+        measurementId: "G-V1X1TH2B56"
+      };
+
+      /* 標籤只用彩虹七色：紅、橙、黃、綠、藍、靛、紫；未分類用灰色。 */
+      var RAINBOW = [
+        { name: "紅色", color: "#E53935" },
+        { name: "橙色", color: "#EF6C00" },
+        { name: "黃色", color: "#FDD835" },
+        { name: "綠色", color: "#00A651" },
+        { name: "藍色", color: "#007BFF" },
+        { name: "靛色", color: "#3F51B5" },
+        { name: "紫色", color: "#8E24AA" }
+      ];
+      var UNCATEGORIZED = "未分類";
+      var UNCATEGORIZED_GREY = "#757575";
+      var LEGACY_COLORS = {
+        "#E91E63": "#8E24AA", "#1565C0": "#007BFF", "#2E7D32": "#00A651",
+        "#176B4D": "#00A651", "#2F6FBE": "#007BFF", "#C94F30": "#E53935",
+        "#8A5BA6": "#8E24AA", "#C28A1B": "#FDD835", "#2A8A8A": "#007BFF",
+        "#0097A7": "#007BFF", "#C24E7E": "#8E24AA", "#D81B60": "#8E24AA",
+        "#5A6B7A": "#3F51B5", "#546E7A": "#3F51B5"
+      };
+      var DEFAULT_LISTS = [
+        { name: "家人", color: "#8E24AA", sortOrder: 0 },
+        { name: "工作", color: "#007BFF", sortOrder: 1 },
+        { name: "里長", color: "#00A651", sortOrder: 2 },
+        { name: "領錢", color: "#EF6C00", sortOrder: 3 }
+      ];
+      var PRIORITY_LABEL = { high: "重要", normal: "一般", low: "低" };
+
+      function rainbowColor(color) {
+        var upper = String(color || "").toUpperCase();
+        for (var i = 0; i < RAINBOW.length; i++) if (RAINBOW[i].color === upper) return upper;
+        return LEGACY_COLORS[upper] || "#8E24AA";
+      }
+      function onColor(color) { return rainbowColor(color) === "#FDD835" ? "#000000" : "#FFFFFF"; }
+
+      var state = {
+        todos: {},
+        lists: null,          // null = 尚未載入；載入後為陣列 [{id,name,color,sortOrder}]
+        listsError: false,
+        loaded: false,
+        loadError: false,
+        filter: "all",
+        elderFilter: "open",
+        elder: false,
+        query: "",
+        sort: "created",
+        showDone: true,
+        newTagId: "",         // "" = 未分類
+        tagFilter: null,      // null = 全部標籤；"none" = 未分類；其餘為標籤 id
+        showTagManager: false,
+        showNewTag: false,
+        newTagColor: RAINBOW[0].color,
+        editingTagId: null,
+        editTagColor: RAINBOW[0].color,
+        confirmDeleteTagId: null,
+        editingId: null,
+        editTagId: "",
+        confirmDeleteId: null
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+      var bannerEl = $("errorBanner"), dotEl = $("dot"), statusEl = $("statusText");
+
+      var toastTimer = null;
+      function toast(msg, isError) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.className = "toast show" + (isError ? " error" : "");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.className = "toast"; }, 3200);
+      }
+
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      function fmtTs(ms) {
+        if (!ms) return "";
+        var d = new Date(ms);
+        return d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) +
+          " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+      }
+      function todayStr(offset) {
+        var d = new Date();
+        d.setDate(d.getDate() + (offset || 0));
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      }
+      function dueInfo(due) {
+        var today = todayStr(), tomorrow = todayStr(1);
+        var diff = Math.round((new Date(due + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
+        var date = new Date(due + "T00:00:00");
+        var weekday = ["日", "一", "二", "三", "四", "五", "六"][date.getDay()];
+        var base = (date.getMonth() + 1) + "/" + date.getDate() + "（" + weekday + "）";
+        if (due < today) return { label: "逾期 " + Math.abs(diff) + " 天 · " + base, tone: "overdue" };
+        if (due === today) return { label: "今天到期", tone: "today" };
+        if (due === tomorrow) return { label: "明天到期", tone: "soon" };
+        if (diff <= 7) return { label: diff + " 天後 · " + base, tone: "soon" };
+        return { label: base, tone: "later" };
+      }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      /* 名字顯示只留姓（例如「許許淑金」顯示「許」）；西式姓名取最後一段。 */
+      function surnameOnly(name) {
+        var trimmed = String(name || "").trim();
+        if (!trimmed) return "";
+        if (/^[㐀-鿿豈-﫿]/.test(trimmed)) return trimmed.slice(0, 1);
+        var parts = trimmed.split(/\s+/);
+        return parts[parts.length - 1] || trimmed;
+      }
+
+      /* ---------- 資料存取（相容舊欄位） ---------- */
+      function allTasks() {
+        return Object.keys(state.todos).map(function (id) {
+          var t = state.todos[id] || {};
+          return {
+            id: id,
+            title: t.title || "",
+            notes: t.notes || "",
+            tag: t.tag || UNCATEGORIZED,
+            due: t.due || "",
+            priority: t.priority || (t.important ? "high" : "normal"),
+            assignee: t.assignee || "",
+            done: !!t.done,
+            sortOrder: typeof t.sortOrder === "number" ? t.sortOrder : (t.createdAt || 0),
+            createdAt: t.createdAt || 0,
+            completedAt: t.completedAt || null,
+            completedBy: t.completedBy || ""
+          };
+        });
+      }
+      function effectiveLists() {
+        if (state.lists) return state.lists;
+        return DEFAULT_LISTS.map(function (l, i) {
+          return { id: "default-" + i, name: l.name, color: l.color, sortOrder: l.sortOrder };
+        });
+      }
+      function listByName(name) {
+        var lists = effectiveLists();
+        for (var i = 0; i < lists.length; i++) if (lists[i].name === name) return lists[i];
+        return null;
+      }
+      function listById(id) {
+        var lists = effectiveLists();
+        for (var i = 0; i < lists.length; i++) if (lists[i].id === id) return lists[i];
+        return null;
+      }
+      function tagColorOf(task) {
+        if (!task.tag || task.tag === UNCATEGORIZED) return UNCATEGORIZED_GREY;
+        var list = listByName(task.tag);
+        return list ? rainbowColor(list.color) : UNCATEGORIZED_GREY;
+      }
+      function taskTagId(task) {
+        if (!task.tag || task.tag === UNCATEGORIZED) return "";
+        var list = listByName(task.tag);
+        return list ? list.id : "tag:" + task.tag;
+      }
+
+      /* ---------- Firebase ---------- */
+      var db = null, todosRef = null, listsRef = null;
+      var RULES_HTML = "<pre>{\n  \"rules\": {\n    \"todos\": { \".read\": true, \".write\": true },\n    \"lists\": { \".read\": true, \".write\": true }\n  }\n}</pre>";
+
+      function showDbError(detail, kind) {
+        state.loadError = true;
+        var body;
+        if (kind === "sdk") {
+          body = "<strong>Firebase 程式庫載入失敗，清單無法開啟。</strong><br>" +
+            "這通常是網路問題（例如網路擋住了 Google 的伺服器）。請確認網路正常後，重新整理這個頁面。";
+        } else if (kind === "permission") {
+          body = "<strong>資料庫拒絕存取，清單暫時無法讀寫。</strong><br>" +
+            "這是 Firebase 的資料庫規則還沒開放。請到 Firebase 主控台 → Realtime Database → 規則，改成下面這樣並按「發布」，再重新整理這個頁面：" + RULES_HTML;
+        } else {
+          body = "<strong>連不上資料庫，清單暫時無法讀寫。</strong><br>" +
+            "請確認網路正常後重新整理；若一直失敗，可能是 Firebase 資料庫規則未開放，可到 Firebase 主控台 → Realtime Database → 規則檢查。";
+        }
+        bannerEl.innerHTML = body + (detail ? "<br>錯誤訊息：" + esc(detail) : "");
+        bannerEl.classList.add("show");
+        dotEl.className = "dot off";
+        statusEl.textContent = "連線失敗";
+        render();
+      }
+      function showListsError(detail) {
+        state.listsError = true;
+        bannerEl.innerHTML = "<strong>標籤資料還沒開放同步。</strong><br>" +
+          "事項照常可用，但標籤的新增／改名／換色／刪除需要把 Firebase 規則補上 <strong>lists</strong> 節點：" +
+          "到 Firebase 主控台 → Realtime Database → 規則，改成下面這樣並按「發布」，再重新整理。" + RULES_HTML +
+          (detail ? "錯誤訊息：" + esc(detail) : "");
+        bannerEl.classList.add("show");
+      }
+      function hideDbError() {
+        if (!state.listsError) bannerEl.classList.remove("show");
+        state.loadError = false;
+      }
+      function writeError(err) {
+        var msg = (err && err.message) || "";
+        if (/permission/i.test(msg)) showDbError(msg, "permission");
+        else toast("儲存失敗：" + msg, true);
+      }
+
+      function seedDefaultLists() {
+        if (!listsRef) return;
+        var items = {};
+        DEFAULT_LISTS.forEach(function (l) {
+          var key = listsRef.child("items").push().key;
+          items[key] = { name: l.name, color: l.color, sortOrder: l.sortOrder };
+        });
+        listsRef.set({ seeded: true, items: items }).catch(function (err) {
+          var msg = (err && err.message) || "";
+          if (/permission/i.test(msg)) showListsError(msg);
+        });
+      }
+
+      try {
+        if (typeof firebase === "undefined") throw new Error("SDK_NOT_LOADED");
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        todosRef = db.ref("todos");
+        listsRef = db.ref("lists");
+
+        db.ref(".info/connected").on("value", function (snap) {
+          if (snap.val() === true) {
+            dotEl.className = "dot on";
+            statusEl.textContent = "已連線・即時同步";
+          } else if (state.loaded) {
+            dotEl.className = "dot off";
+            statusEl.textContent = "離線中，恢復連線會自動同步";
+          }
+        });
+
+        todosRef.on("value", function (snap) {
+          state.todos = snap.val() || {};
+          state.loaded = true;
+          hideDbError();
+          render();
+        }, function (err) {
+          var msg = (err && err.message) || "";
+          showDbError(msg, /permission/i.test(msg) ? "permission" : "other");
+        });
+
+        listsRef.on("value", function (snap) {
+          var val = snap.val();
+          if (!val) { seedDefaultLists(); return; }
+          var items = val.items || {};
+          state.lists = Object.keys(items).map(function (id) {
+            var l = items[id] || {};
+            return { id: id, name: l.name || "", color: l.color || "#8E24AA", sortOrder: l.sortOrder || 0 };
+          }).sort(function (a, b) { return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name); });
+          state.listsError = false;
+          if (!state.loadError) bannerEl.classList.remove("show");
+          render();
+        }, function (err) {
+          var msg = (err && err.message) || "";
+          if (/permission/i.test(msg)) showListsError(msg);
+          render();
+        });
+      } catch (e) {
+        if (e && e.message === "SDK_NOT_LOADED") showDbError("", "sdk");
+        else showDbError(e && e.message, "other");
+      }
+
+      /* ---------- 長輩版偏好（記住這台裝置） ---------- */
+      var ELDER_KEY = "dai-ban-elder-mode";
+      function initialElderMode() {
+        try {
+          var params = new URLSearchParams(window.location.hash.slice(1));
+          if (params.get("view") === "elder") return true;
+          if (params.get("view") === "normal") return false;
+          return window.localStorage.getItem(ELDER_KEY) === "1";
+        } catch (e) { return false; }
+      }
+      function setElder(elder) {
+        state.elder = elder;
+        document.body.classList.toggle("elder", elder);
+        try {
+          window.localStorage.setItem(ELDER_KEY, elder ? "1" : "0");
+          var params = new URLSearchParams(window.location.hash.slice(1));
+          if (elder) params.set("view", "elder"); else params.delete("view");
+          var hash = params.toString();
+          window.history.replaceState(null, "", hash ? "#" + hash : window.location.pathname + window.location.search);
+        } catch (e) { /* 記不住也沒關係，當次切換照常運作 */ }
+        render();
+      }
+      $("elderEntry").addEventListener("click", function () { setElder(true); });
+      $("elderBack").addEventListener("click", function () { setElder(false); });
+
+      /* ---------- 標籤選擇 / 管理 ---------- */
+      function tagPickerHtml(selectedId, large) {
+        var html = '<span class="tag-label">標籤</span>';
+        html += '<button type="button" class="tag-chip" data-pick-tag="" aria-pressed="' + (selectedId === "") +
+          '" style="background:' + UNCATEGORIZED_GREY + ';color:#fff">' +
+          (selectedId === "" ? "✓ " : "") + UNCATEGORIZED + "</button>";
+        effectiveLists().forEach(function (list) {
+          var sel = selectedId === list.id;
+          html += '<button type="button" class="tag-chip" data-pick-tag="' + esc(list.id) + '" aria-pressed="' + sel +
+            '" aria-label="標籤：' + esc(list.name) + '" style="background:' + rainbowColor(list.color) +
+            ";color:" + onColor(list.color) + '">' + (sel ? "✓ " : "") + esc(list.name) + "</button>";
+        });
+        if (selectedId && selectedId.indexOf("tag:") === 0) {
+          var name = selectedId.slice(4);
+          html += '<button type="button" class="tag-chip" data-pick-tag="' + esc(selectedId) + '" aria-pressed="true" ' +
+            'style="background:' + UNCATEGORIZED_GREY + ';color:#fff">✓ ' + esc(name) + "</button>";
+        }
+        return html;
+      }
+      function tagNameForId(id) {
+        if (!id) return UNCATEGORIZED;
+        if (id.indexOf("tag:") === 0) return id.slice(4);
+        var list = listById(id);
+        return list ? list.name : UNCATEGORIZED;
+      }
+
+      function renderTagRow() {
+        $("tagRow").innerHTML = tagPickerHtml(state.newTagId) +
+          '<button type="button" class="ghost-chip dashed" id="newTagToggle" aria-expanded="' + state.showNewTag + '">＋ 新標籤</button>' +
+          '<button type="button" class="ghost-chip solid" id="tagManagerToggle" aria-expanded="' + state.showTagManager + '" aria-label="管理標籤">⚙ 管理標籤</button>';
+        $("newTagToggle").addEventListener("click", function () {
+          state.showNewTag = !state.showNewTag;
+          $("newTagError").hidden = true;
+          render();
+          if (state.showNewTag) $("newTagName").focus();
+        });
+        $("tagManagerToggle").addEventListener("click", function () {
+          state.showTagManager = !state.showTagManager;
+          state.editingTagId = null;
+          state.confirmDeleteTagId = null;
+          render();
+        });
+      }
+      $("tagRow").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-pick-tag]");
+        if (!btn) return;
+        state.newTagId = btn.getAttribute("data-pick-tag");
+        renderTagRow();
+      });
+
+      function colorRowHtml(selected, attr) {
+        var html = '<span class="tag-label">顏色</span>';
+        RAINBOW.forEach(function (r) {
+          html += '<button type="button" class="color-dot" ' + attr + '="' + r.color + '" aria-label="標籤顏色：' + r.name +
+            '" aria-pressed="' + (selected === r.color) + '" style="background:' + r.color + '"></button>';
+        });
+        return html;
+      }
+      function renderNewTagPanel() {
+        $("newTagPanel").hidden = !state.showNewTag;
+        $("newTagColors").innerHTML = colorRowHtml(state.newTagColor, "data-new-tag-color");
+        var btn = $("createTagBtn");
+        btn.style.background = state.newTagColor;
+        btn.style.color = onColor(state.newTagColor);
+      }
+      $("newTagColors").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-new-tag-color]");
+        if (!btn) return;
+        state.newTagColor = btn.getAttribute("data-new-tag-color");
+        renderNewTagPanel();
+      });
+      function createTag() {
+        var name = $("newTagName").value.trim();
+        if (!name) { $("newTagError").textContent = "請輸入標籤名稱。"; $("newTagError").hidden = false; return; }
+        if (name === UNCATEGORIZED || listByName(name)) {
+          $("newTagError").textContent = "已經有這個標籤了。"; $("newTagError").hidden = false; return;
+        }
+        if (!listsRef) { toast("尚未連上資料庫", true); return; }
+        var maxOrder = effectiveLists().reduce(function (m, l) { return Math.max(m, l.sortOrder); }, -1);
+        var ref = listsRef.child("items").push();
+        ref.set({ name: name, color: state.newTagColor, sortOrder: maxOrder + 1 }).then(function () {
+          $("newTagName").value = "";
+          state.showNewTag = false;
+          state.newTagId = ref.key;
+          toast("標籤已建立，已幫你選好。");
+          render();
+        }).catch(writeError);
+      }
+      $("createTagBtn").addEventListener("click", createTag);
+      $("newTagName").addEventListener("keydown", function (e) { if (e.key === "Enter") createTag(); });
+
+      function renderTagManager() {
+        var panel = $("tagManager");
+        panel.hidden = !state.showTagManager;
+        if (!state.showTagManager) return;
+        if (panel.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+        var tasks = allTasks();
+        var countFor = function (name) { return tasks.filter(function (t) { return t.tag === name; }).length; };
+        var html = '<div class="panel-head"><p>標籤管理</p><button type="button" id="tagManagerClose">關閉</button></div>';
+
+        var noneCount = tasks.filter(function (t) { return !t.tag || t.tag === UNCATEGORIZED; }).length;
+        var noneActive = state.tagFilter === "none";
+        html += '<div class="tag-admin-row"><div class="tag-admin-main">' +
+          '<span class="tag-badge" style="background:' + UNCATEGORIZED_GREY + ';color:#fff">' + UNCATEGORIZED + "</span>" +
+          '<span class="tag-count">' + noneCount + ' 件</span><span class="spacer"></span>' +
+          '<button type="button" class="mini-btn' + (noneActive ? " active" : "") + '" data-tag-filter="none" aria-pressed="' + noneActive +
+          '" aria-label="只看未分類事項"' + (noneActive ? ' style="background:' + UNCATEGORIZED_GREY + '"' : "") + ">" +
+          (noneActive ? "✓ 只看這個" : "只看這個") + "</button></div></div>";
+
+        var lists = effectiveLists();
+        if (lists.length === 0) html += '<p style="margin:8px 4px 4px;font-size:.9rem;color:var(--dim)">還沒有標籤，用上面的「＋ 新標籤」建立。</p>';
+        lists.forEach(function (list) {
+          var count = countFor(list.name);
+          var active = state.tagFilter === list.id;
+          var color = rainbowColor(list.color);
+          html += '<div class="tag-admin-row"><div class="tag-admin-main">' +
+            '<span class="tag-badge" style="background:' + color + ";color:" + onColor(color) + '">' + esc(list.name) + "</span>" +
+            '<span class="tag-count">' + count + ' 件</span><span class="spacer"></span>' +
+            '<button type="button" class="mini-btn' + (active ? " active" : "") + '" data-tag-filter="' + esc(list.id) +
+            '" aria-pressed="' + active + '" aria-label="只看標籤「' + esc(list.name) + '」的事項"' +
+            (active ? ' style="background:' + color + ";color:" + onColor(color) + '"' : "") + ">" +
+            (active ? "✓ 只看這個" : "只看這個") + "</button>" +
+            '<button type="button" class="mini-btn" data-edit-tag="' + esc(list.id) + '" aria-label="編輯標籤：' + esc(list.name) +
+            '" aria-expanded="' + (state.editingTagId === list.id) + '">改名／換色</button>' +
+            '<button type="button" class="mini-btn danger" data-delete-tag="' + esc(list.id) + '" aria-label="刪除標籤：' + esc(list.name) + '">刪除</button>' +
+            "</div>";
+          if (state.editingTagId === list.id) {
+            html += '<div class="tag-admin-sub"><div class="row">' +
+              '<input type="text" id="editTagName" value="' + esc(list.name) + '" aria-label="標籤新名稱" autocomplete="off" />' +
+              '<button type="button" class="mini-btn" data-save-tag="' + esc(list.id) + '" style="border:none;font-weight:700;background:' +
+              state.editTagColor + ";color:" + onColor(state.editTagColor) + '">儲存</button>' +
+              '<button type="button" class="mini-btn" data-cancel-edit-tag="1">取消</button></div>' +
+              '<p class="form-error" id="editTagError" role="alert" hidden></p>' +
+              '<div class="color-row" role="group" aria-label="標籤顏色">' + colorRowHtml(state.editTagColor, "data-edit-tag-color") + "</div></div>";
+          }
+          if (state.confirmDeleteTagId === list.id) {
+            html += '<div class="tag-admin-sub" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
+              '<span class="confirm-text">刪除「' + esc(list.name) + '」？' +
+              (count > 0 ? "裡面的 " + count + " 件事項會移到未分類，不會被刪除。" : "") + "</span>" +
+              '<button type="button" class="mini-btn danger-solid" data-confirm-delete-tag="' + esc(list.id) +
+              '" aria-label="確認刪除標籤：' + esc(list.name) + '">刪除標籤</button>' +
+              '<button type="button" class="mini-btn" data-cancel-delete-tag="1">保留</button></div>';
+          }
+          html += "</div>";
+        });
+        if (state.tagFilter !== null) {
+          html += '<button type="button" class="clear-filter" data-clear-tag-filter="1">清除標籤篩選，看全部</button>';
+        }
+        panel.innerHTML = html;
+        $("tagManagerClose").addEventListener("click", function () { state.showTagManager = false; render(); });
+      }
+
+      $("tagManager").addEventListener("click", function (e) {
+        var btn;
+        if ((btn = e.target.closest("[data-tag-filter]"))) {
+          var id = btn.getAttribute("data-tag-filter");
+          state.tagFilter = state.tagFilter === id ? null : id;
+          render();
+        } else if ((btn = e.target.closest("[data-clear-tag-filter]"))) {
+          state.tagFilter = null; render();
+        } else if ((btn = e.target.closest("[data-edit-tag]"))) {
+          var list = listById(btn.getAttribute("data-edit-tag"));
+          if (state.editingTagId === btn.getAttribute("data-edit-tag")) state.editingTagId = null;
+          else {
+            state.editingTagId = btn.getAttribute("data-edit-tag");
+            state.editTagColor = list ? rainbowColor(list.color) : RAINBOW[0].color;
+            state.confirmDeleteTagId = null;
+          }
+          render();
+          var input = $("editTagName");
+          if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+        } else if (e.target.closest("[data-cancel-edit-tag]")) {
+          state.editingTagId = null; render();
+        } else if ((btn = e.target.closest("[data-edit-tag-color]"))) {
+          state.editTagColor = btn.getAttribute("data-edit-tag-color");
+          var nameInput = $("editTagName");
+          var keep = nameInput ? nameInput.value : "";
+          renderTagManagerForce();
+          var input2 = $("editTagName");
+          if (input2) { input2.value = keep; input2.focus(); }
+        } else if ((btn = e.target.closest("[data-save-tag]"))) {
+          saveTag(btn.getAttribute("data-save-tag"));
+        } else if ((btn = e.target.closest("[data-delete-tag]"))) {
+          var delId = btn.getAttribute("data-delete-tag");
+          state.confirmDeleteTagId = state.confirmDeleteTagId === delId ? null : delId;
+          state.editingTagId = null;
+          render();
+        } else if (e.target.closest("[data-cancel-delete-tag]")) {
+          state.confirmDeleteTagId = null; render();
+        } else if ((btn = e.target.closest("[data-confirm-delete-tag]"))) {
+          deleteTag(btn.getAttribute("data-confirm-delete-tag"));
+        }
+      });
+      function renderTagManagerForce() {
+        var panel = $("tagManager");
+        if (document.activeElement) document.activeElement.blur();
+        renderTagManager();
+      }
+      function saveTag(id) {
+        var list = listById(id);
+        var input = $("editTagName");
+        var name = input ? input.value.trim() : "";
+        var errEl = $("editTagError");
+        if (!name) { if (errEl) { errEl.textContent = "標籤名稱不能空白。"; errEl.hidden = false; } return; }
+        var dup = effectiveLists().some(function (l) { return l.id !== id && l.name === name; });
+        if (name === UNCATEGORIZED || dup) {
+          if (errEl) { errEl.textContent = "已經有這個標籤了。"; errEl.hidden = false; }
+          return;
+        }
+        if (!db || !list) return;
+        var updates = {};
+        updates["lists/items/" + id + "/name"] = name;
+        updates["lists/items/" + id + "/color"] = state.editTagColor;
+        if (list.name !== name) {
+          Object.keys(state.todos).forEach(function (tid) {
+            if ((state.todos[tid] || {}).tag === list.name) updates["todos/" + tid + "/tag"] = name;
+          });
+        }
+        db.ref().update(updates).then(function () {
+          state.editingTagId = null;
+          toast("標籤已更新。");
+          render();
+        }).catch(writeError);
+      }
+      function deleteTag(id) {
+        var list = listById(id);
+        if (!db || !list) return;
+        var updates = {};
+        updates["lists/items/" + id] = null;
+        Object.keys(state.todos).forEach(function (tid) {
+          if ((state.todos[tid] || {}).tag === list.name) updates["todos/" + tid + "/tag"] = UNCATEGORIZED;
+        });
+        db.ref().update(updates).then(function () {
+          state.confirmDeleteTagId = null;
+          if (state.editingTagId === id) state.editingTagId = null;
+          if (state.tagFilter === id) state.tagFilter = null;
+          if (state.newTagId === id) state.newTagId = "";
+          toast("標籤已刪除，事項已移到未分類。");
+          render();
+        }).catch(writeError);
+      }
+
+      /* ---------- 新增事項 ---------- */
+      function syncQuickChips() {
+        var due = $("newDue").value;
+        var t = $("quickToday"), tm = $("quickTomorrow"), im = $("quickImportant");
+        t.setAttribute("aria-pressed", due === todayStr() ? "true" : "false");
+        t.style.background = due === todayStr() ? "#EF6C00" : "";
+        tm.setAttribute("aria-pressed", due === todayStr(1) ? "true" : "false");
+        tm.style.background = due === todayStr(1) ? "#007BFF" : "";
+        var imp = $("newPriority").value === "high";
+        im.setAttribute("aria-pressed", imp ? "true" : "false");
+        im.style.background = imp ? "#E53935" : "";
+      }
+      $("quickToday").addEventListener("click", function () {
+        $("newDue").value = $("newDue").value === todayStr() ? "" : todayStr();
+        syncQuickChips();
+      });
+      $("quickTomorrow").addEventListener("click", function () {
+        $("newDue").value = $("newDue").value === todayStr(1) ? "" : todayStr(1);
+        syncQuickChips();
+      });
+      $("quickImportant").addEventListener("click", function () {
+        $("newPriority").value = $("newPriority").value === "high" ? "normal" : "high";
+        syncQuickChips();
+      });
+      $("newDue").addEventListener("change", syncQuickChips);
+      $("newPriority").addEventListener("change", syncQuickChips);
+      $("expandBtn").addEventListener("click", function () {
+        var detail = $("addDetail");
+        var open = detail.hidden;
+        detail.hidden = !open;
+        this.setAttribute("aria-expanded", open ? "true" : "false");
+        this.textContent = open ? "收起詳細設定" : "＋ 到期日 / 負責人 / 備註";
+        $("quickChips").style.display = open ? "none" : "";
+      });
+
+      function addTodo() {
+        var title = $("newTitle").value.trim();
+        if (!title) {
+          $("addError").textContent = "請先輸入要做的事。";
+          $("addError").hidden = false;
+          $("newTitle").focus();
+          return;
+        }
+        if (!todosRef) { toast("尚未連上資料庫", true); return; }
+        var priority = $("newPriority").value;
+        var now = Date.now();
+        var item = {
+          title: title,
+          notes: $("newNotes").value.trim(),
+          tag: tagNameForId(state.newTagId),
+          due: $("newDue").value || "",
+          priority: priority,
+          important: priority === "high",
+          assignee: $("newAssignee").value.trim(),
+          done: false,
+          sortOrder: now,
+          createdAt: now,
+          completedAt: null
+        };
+        todosRef.push(item).then(function () {
+          $("newTitle").value = "";
+          $("newNotes").value = "";
+          $("newDue").value = "";
+          $("newAssignee").value = "";
+          $("newPriority").value = "normal";
+          $("addError").hidden = true;
+          syncQuickChips();
+          if (state.elder) state.elderFilter = "open";
+          toast("已新增：" + title);
+          render();
+        }).catch(writeError);
+      }
+      $("addBtn").addEventListener("click", addTodo);
+      $("newTitle").addEventListener("keydown", function (e) { if (e.key === "Enter") addTodo(); });
+      $("newTitle").addEventListener("input", function () { $("addError").hidden = true; });
+
+      /* ---------- 篩選 / 排序 / 搜尋 ---------- */
+      $("filters").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-filter]");
+        if (!btn) return;
+        state.filter = btn.getAttribute("data-filter");
+        render();
+      });
+      document.querySelector(".elder-filters").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-elder-filter]");
+        if (!btn) return;
+        state.elderFilter = btn.getAttribute("data-elder-filter");
+        render();
+      });
+      $("sortMode").addEventListener("change", function () { state.sort = this.value; render(); });
+      $("search").addEventListener("input", function () { state.query = this.value.trim(); render(); });
+      $("tagFilterLine").addEventListener("click", function (e) {
+        if (e.target.closest("[data-clear-tag-filter]")) { state.tagFilter = null; render(); }
+      });
+
+      /* ---------- 清單邏輯 ---------- */
+      function sortTasks(rows) {
+        var out = rows.slice();
+        if (state.sort === "due") {
+          out.sort(function (a, b) {
+            return (a.due || "9999-12-31").localeCompare(b.due || "9999-12-31") || a.sortOrder - b.sortOrder;
+          });
+        } else if (state.sort === "priority") {
+          var rank = { high: 0, normal: 1, low: 2 };
+          out.sort(function (a, b) { return rank[a.priority] - rank[b.priority] || a.sortOrder - b.sortOrder; });
+        } else if (state.sort === "manual") {
+          out.sort(function (a, b) { return a.sortOrder - b.sortOrder || a.createdAt - b.createdAt; });
+        } else {
+          out.sort(function (a, b) { return b.createdAt - a.createdAt || String(b.id).localeCompare(String(a.id)); });
+        }
+        return out;
+      }
+      function matchesSearch(t) {
+        if (!state.query) return true;
+        var q = state.query.toLowerCase();
+        return [t.title, t.notes, t.assignee, t.tag].some(function (s) {
+          return String(s || "").toLowerCase().indexOf(q) !== -1;
+        });
+      }
+      function matchesTag(t) {
+        if (state.tagFilter === null) return true;
+        if (state.tagFilter === "none") return !t.tag || t.tag === UNCATEGORIZED;
+        var list = listById(state.tagFilter);
+        return !!list && t.tag === list.name;
+      }
+
+      function dueBadgeHtml(t) {
+        if (!t.due) return "";
+        var info = dueInfo(t.due);
+        var bg = t.done ? "#000000"
+          : info.tone === "overdue" ? "#E53935"
+          : info.tone === "today" ? "#EF6C00"
+          : info.tone === "soon" ? "#007BFF" : "#3F51B5";
+        return '<span class="badge" style="background:' + bg + '">到期：' + esc(info.label) + "</span>";
+      }
+
+      function cardHtml(t) {
+        if (state.editingId === t.id) return editCardHtml(t);
+        var meta = dueBadgeHtml(t);
+        if (t.priority !== "normal") {
+          meta += '<span class="badge' + (t.priority === "high" && !t.done ? " important-blink" : "") +
+            '" style="background:' + (t.priority === "high" ? "#E53935" : "#3F51B5") + '">' +
+            PRIORITY_LABEL[t.priority] + "</span>";
+        }
+        if (t.assignee) {
+          meta += '<span class="badge assignee">負責：' + esc(surnameOnly(t.assignee)) + "</span>";
+        }
+        meta += '<span class="ts">建立：' + fmtTs(t.createdAt) + "</span>";
+        if (t.done) {
+          meta += '<span class="ts">完成：' + (t.completedAt ? fmtTs(t.completedAt) : "時間未記錄") +
+            (t.completedBy ? "（" + esc(surnameOnly(t.completedBy)) + "）" : "") + "</span>";
+        }
+        var canMove = !t.done && !state.elder && state.sort === "manual" && state.filter === "all" &&
+          state.tagFilter === null && !state.query;
+        return '<li class="card' + (t.done ? " done" : "") + '" data-card="' + esc(t.id) + '" title="' +
+          (t.done ? "點卡片重新打開" : "點卡片標記完成") + '">' +
+          '<div class="card-main" style="display:flex;flex:1;min-width:0">' +
+          '<div class="strip" style="background:' + tagColorOf(t) + '"></div>' +
+          '<div class="card-inner">' +
+            '<div class="card-body">' +
+              '<p class="card-title">' +
+                (t.priority === "high" && !t.done
+                  ? '<span class="important-dot important-blink" aria-label="重要"></span>' +
+                    '<span class="important-badge important-blink">重要</span>'
+                  : "") +
+                esc(t.title) + "</p>" +
+              (t.notes ? '<p class="card-notes">' + esc(t.notes) + "</p>" : "") +
+              '<div class="card-meta">' + meta + "</div>" +
+            "</div>" +
+            '<button type="button" class="check" data-toggle="' + esc(t.id) + '" aria-pressed="' + t.done +
+              '" aria-label="' + (t.done ? "重新打開：" : "標記完成：") + esc(t.title) + '">✓</button>' +
+            '<div class="card-side">' +
+              '<button type="button" class="edit-btn" data-edit="' + esc(t.id) + '" aria-label="編輯：' + esc(t.title) + '">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>編輯</button>' +
+              (canMove
+                ? '<button type="button" class="move-btn" data-move-up="' + esc(t.id) + '" aria-label="上移：' + esc(t.title) + '">↑</button>' +
+                  '<button type="button" class="move-btn" data-move-down="' + esc(t.id) + '" aria-label="下移：' + esc(t.title) + '">↓</button>'
+                : "") +
+            "</div>" +
+          "</div></div>" +
+          '<button type="button" class="elder-edit-btn" data-edit="' + esc(t.id) + '" aria-label="修改：' + esc(t.title) +
+            '">✎ 修改這件事（改內容、日期、標籤）</button>' +
+          "</li>";
+      }
+
+      function editCardHtml(t) {
+        var head = '<span class="edit-head-title">修改這件事</span>' +
+          "<span>建立：" + fmtTs(t.createdAt) + "</span>" +
+          (t.done ? "<span>完成：" + (t.completedAt ? fmtTs(t.completedAt) : "時間未記錄") + "</span>" : "");
+        var confirm = state.confirmDeleteId === t.id;
+        return '<li class="card editing' + (t.done ? " done" : "") + '" data-card="' + esc(t.id) + '">' +
+          '<div class="edit-head">' + head + "</div>" +
+          '<form class="edit-form" data-edit-form="' + esc(t.id) + '">' +
+            '<div class="field"><label for="editTitle">事項' + (state.elder ? "內容" : "") + "</label>" +
+              '<div class="edit-title-row">' +
+                '<input type="text" id="editTitle" value="' + esc(t.title) + '" autocomplete="off" aria-label="事項標題" />' +
+                '<button type="button" class="voice-btn" id="voiceEdit" aria-label="語音輸入：用說的編輯事項" title="語音輸入">🎤<span class="vlabel">用說的修改</span></button>' +
+              "</div>" +
+              '<p class="voice-status" id="voiceEditStatus" role="status"></p>' +
+              '<p class="form-error" id="editError" role="alert" hidden></p>' +
+            "</div>" +
+            '<div class="tag-row" id="editTagRow" role="group" aria-label="標籤" style="margin-top:0">' +
+              tagPickerHtml(state.editTagId) + "</div>" +
+            '<div class="detail-grid" style="display:grid">' +
+              '<div class="field"><label for="editDue">到期日</label>' +
+                '<input type="date" id="editDue" value="' + esc(t.due) + '" aria-label="到期日" /></div>' +
+              '<div class="field"><label for="editPriority">優先順序</label>' +
+                '<select id="editPriority" aria-label="優先順序">' +
+                  '<option value="high"' + (t.priority === "high" ? " selected" : "") + ">重要</option>" +
+                  '<option value="normal"' + (t.priority === "normal" ? " selected" : "") + ">一般</option>" +
+                  '<option value="low"' + (t.priority === "low" ? " selected" : "") + ">低</option>" +
+                "</select></div>" +
+              '<div class="field"><label for="editAssignee">負責人</label>' +
+                '<input type="text" id="editAssignee" value="' + esc(t.assignee) + '" placeholder="誰來做？（可留空）" list="peopleList" autocomplete="off" aria-label="負責人" /></div>' +
+              '<div class="field wide"><label for="editNotes">備註</label>' +
+                '<textarea id="editNotes" placeholder="補充說明（可留空）" aria-label="備註">' + esc(t.notes) + "</textarea></div>" +
+            "</div>" +
+            '<div class="edit-actions">' +
+              '<button type="submit" class="btn-save">' + (state.elder ? "儲存修改" : "儲存") + "</button>" +
+              '<button type="button" class="btn-cancel" data-cancel-edit="1">取消</button>' +
+              '<span class="spacer"></span>' +
+              (confirm
+                ? '<span class="confirm-text">' + (state.elder ? "確定要刪除這件事嗎？" : "確定刪除？") + "</span>" +
+                  '<button type="button" class="btn-delete-solid" data-confirm-delete="' + esc(t.id) + '">刪除</button>' +
+                  '<button type="button" class="btn-cancel" data-keep="1">保留</button>'
+                : '<button type="button" class="btn-delete" data-delete="' + esc(t.id) + '">' +
+                  (state.elder ? "刪除這件事" : "刪除這件") + "</button>") +
+            "</div>" +
+          "</form></li>";
+      }
+
+      function renderList() {
+        var area = $("listArea");
+        /* 編輯中不重畫清單，避免打字被同步更新打斷。 */
+        if (state.editingId && area.querySelector("[data-edit-form]")) return;
+        var tasks = allTasks();
+        var today = todayStr();
+
+        if (!state.loaded) {
+          area.innerHTML = '<div class="empty"><p>' +
+            (state.loadError ? "無法載入清單，請看上方提示處理後重新整理。" : "載入中…") + "</p></div>";
+          return;
+        }
+
+        var visible, visibleDone = [], emptyText;
+        if (state.elder) {
+          var open = tasks.filter(function (t) { return !t.done; });
+          var dueToday = open.filter(function (t) { return t.due === today; });
+          var done = tasks.filter(function (t) { return t.done; });
+          var rows = state.elderFilter === "open" ? open : state.elderFilter === "today" ? dueToday : done;
+          visible = rows.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+          emptyText = state.elderFilter === "today" ? "今天沒有要到期的事。"
+            : state.elderFilter === "done" ? "還沒有做完的事。"
+            : "太好了，沒有還沒做的事。";
+        } else {
+          visible = sortTasks(tasks.filter(function (t) {
+            if (!matchesTag(t) || !matchesSearch(t)) return false;
+            if (state.filter === "all") return !t.done;
+            if (state.filter === "done") return t.done;
+            if (t.done) return false;
+            if (state.filter === "today") return t.due === today;
+            if (state.filter === "overdue") return !!t.due && t.due < today;
+            return !!t.due && t.due > today;
+          }));
+          if (state.filter === "all") {
+            visibleDone = sortTasks(tasks.filter(function (t) {
+              return t.done && matchesTag(t) && matchesSearch(t);
+            }));
+          }
+          emptyText = state.filter === "today" ? "今天沒有到期的事項。"
+            : state.filter === "overdue" ? "沒有逾期的事項，很好。"
+            : state.filter === "later" ? "之後還沒有排到期日的事項。"
+            : state.filter === "done" ? "還沒有完成的事項。"
+            : state.query ? "找不到符合搜尋的事項。"
+            : state.tagFilter !== null ? "這個標籤底下目前沒有事項。"
+            : "目前沒有待辦事項，在上方新增第一件吧。";
+        }
+
+        var html = "";
+        if (visible.length === 0) {
+          html += '<div class="empty"><div class="big-check" aria-hidden="true">✓</div><p>' + emptyText + "</p></div>";
+        } else {
+          html += '<ul class="list">' + visible.map(cardHtml).join("") + "</ul>";
+        }
+        if (!state.elder && state.filter === "all" && visibleDone.length > 0) {
+          html += '<div class="done-section">' +
+            '<button type="button" class="done-toggle" id="doneToggle" aria-expanded="' + state.showDone + '">' +
+            (state.showDone ? "▾" : "▸") + " 已完成（" + visibleDone.length + "）</button>" +
+            (state.showDone ? '<ul class="list">' + visibleDone.map(cardHtml).join("") + "</ul>" : "") +
+            "</div>";
+        }
+        area.innerHTML = html;
+        var toggle = $("doneToggle");
+        if (toggle) toggle.addEventListener("click", function () { state.showDone = !state.showDone; renderList(); });
+        bindEditForm();
+      }
+
+      /* ---------- 概覽 / 篩選列 ---------- */
+      function renderHeader() {
+        var tasks = allTasks();
+        var open = tasks.filter(function (t) { return !t.done; });
+        var done = tasks.filter(function (t) { return t.done; });
+        var today = todayStr();
+        var dueToday = open.filter(function (t) { return t.due === today; }).length;
+        var overdue = open.filter(function (t) { return t.due && t.due < today; }).length;
+
+        $("dateLine").textContent = new Date().toLocaleDateString("zh-TW", {
+          month: "long", day: "numeric", weekday: "long"
+        });
+        $("headline").innerHTML = !state.loaded ? "待辦事項"
+          : open.length === 0
+            ? (tasks.length === 0 ? (state.elder ? "還沒有事情" : "開始記下第一件事") : (state.elder ? "全部做完了 🎉" : "全部完成了"))
+            : '還剩 <span class="num">' + open.length + "</span> 件";
+
+        var parts = [];
+        if (state.elder) {
+          if (overdue > 0) parts.push('<span class="over">有 ' + overdue + " 件已經逾期了</span>");
+        } else {
+          if (dueToday > 0) parts.push("今天到期 " + dueToday + " 件");
+          if (overdue > 0) parts.push('<span class="over">逾期 ' + overdue + " 件</span>");
+          if (dueToday === 0 && overdue === 0) {
+            parts.push(tasks.length ? "已完成 " + done.length + " / " + tasks.length + " 件" : "大家都能一起新增、編輯和勾選");
+          }
+        }
+        $("summaryLine").innerHTML = parts.join(" · ");
+
+        var progress = tasks.length ? Math.round((done.length / tasks.length) * 100) : 0;
+        $("progressRow").hidden = tasks.length === 0;
+        $("progressFill").style.width = progress + "%";
+        $("progressText").textContent = progress + "%";
+        $("progressBar").setAttribute("aria-valuenow", progress);
+
+        var counts = { all: open.length, today: dueToday, overdue: overdue, done: done.length };
+        Array.prototype.forEach.call(document.querySelectorAll("[data-count]"), function (el) {
+          var n = counts[el.getAttribute("data-count")] || 0;
+          el.textContent = n;
+          el.hidden = n === 0;
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("#filters .filter-btn"), function (btn) {
+          var active = btn.getAttribute("data-filter") === state.filter;
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+          var label = btn.childNodes[0];
+          var names = { all: "全部", today: "今天", later: "之後", overdue: "逾期", done: "已完成" };
+          label.textContent = (active ? "✓ " : "") + names[btn.getAttribute("data-filter")];
+        });
+        var elderCounts = { open: open.length, today: dueToday, done: done.length };
+        Array.prototype.forEach.call(document.querySelectorAll("[data-elder-count]"), function (el) {
+          el.textContent = elderCounts[el.getAttribute("data-elder-count")] + " 件";
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-elder-filter]"), function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute("data-elder-filter") === state.elderFilter ? "true" : "false");
+        });
+        $("hintLine").hidden = tasks.length === 0;
+
+        var line = $("tagFilterLine");
+        if (state.tagFilter === null) {
+          line.className = "tag-filter-line";
+          line.innerHTML = "";
+        } else {
+          var badge;
+          if (state.tagFilter === "none") {
+            badge = '<span class="tag-badge" style="background:' + UNCATEGORIZED_GREY + ';color:#fff">' + UNCATEGORIZED + "</span>";
+          } else {
+            var list = listById(state.tagFilter);
+            badge = list
+              ? '<span class="tag-badge" style="background:' + rainbowColor(list.color) + ";color:" + onColor(list.color) + '">' + esc(list.name) + "</span>"
+              : "";
+          }
+          line.className = "tag-filter-line show";
+          line.innerHTML = '<span class="dim">正在只看標籤：</span>' + badge +
+            '<button type="button" class="mini-btn" data-clear-tag-filter="1">✕ 看全部標籤</button>';
+        }
+
+        var names = {};
+        tasks.forEach(function (t) {
+          if (t.assignee) { names[t.assignee] = true; names[surnameOnly(t.assignee)] = true; }
+        });
+        $("peopleList").innerHTML = Object.keys(names).map(function (n) {
+          return '<option value="' + esc(n) + '"></option>';
+        }).join("");
+      }
+
+      function render() {
+        renderHeader();
+        renderTagRow();
+        renderNewTagPanel();
+        renderTagManager();
+        renderList();
+      }
+
+      /* ---------- 卡片操作 ---------- */
+      function toggleDone(id) {
+        var t = state.todos[id];
+        if (!t || !todosRef) return;
+        var nowDone = !t.done;
+        todosRef.child(id).update({
+          done: nowDone,
+          completedAt: nowDone ? Date.now() : null
+        }).then(function () {
+          toast(nowDone ? "做完了：" + (t.title || "") : "已復原：" + (t.title || ""));
+        }).catch(writeError);
+      }
+      function moveTask(id, direction) {
+        var rows = sortTasks(allTasks().filter(function (t) { return !t.done; }));
+        var idx = -1;
+        rows.forEach(function (t, i) { if (t.id === id) idx = i; });
+        var other = rows[idx + direction];
+        if (idx < 0 || !other || !db) return;
+        var me = rows[idx];
+        var updates = {};
+        if (me.sortOrder === other.sortOrder) {
+          updates["todos/" + id + "/sortOrder"] = other.sortOrder + direction;
+        } else {
+          updates["todos/" + id + "/sortOrder"] = other.sortOrder;
+          updates["todos/" + other.id + "/sortOrder"] = me.sortOrder;
+        }
+        db.ref().update(updates).catch(writeError);
+      }
+      function startEdit(id) {
+        var t = allTasks().filter(function (x) { return x.id === id; })[0];
+        if (!t) return;
+        state.editingId = id;
+        state.editTagId = taskTagId(t);
+        state.confirmDeleteId = null;
+        $("listArea").innerHTML = "";
+        renderList();
+        var input = $("editTitle");
+        if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+        var card = document.querySelector('[data-card="' + id + '"]');
+        if (card) card.scrollIntoView({ block: "nearest" });
+      }
+      function cancelEdit() {
+        state.editingId = null;
+        state.confirmDeleteId = null;
+        $("listArea").innerHTML = "";
+        renderList();
+      }
+      function bindEditForm() {
+        var form = document.querySelector("[data-edit-form]");
+        if (!form) return;
+        var id = form.getAttribute("data-edit-form");
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var title = $("editTitle").value.trim();
+          if (!title) {
+            $("editError").textContent = "標題不能空白。";
+            $("editError").hidden = false;
+            return;
+          }
+          if (!todosRef) return;
+          var priority = $("editPriority").value;
+          todosRef.child(id).update({
+            title: title,
+            notes: $("editNotes").value.trim(),
+            tag: tagNameForId(state.editTagId),
+            due: $("editDue").value || "",
+            priority: priority,
+            important: priority === "high",
+            assignee: $("editAssignee").value.trim()
+          }).then(function () {
+            state.editingId = null;
+            $("listArea").innerHTML = "";
+            toast("已儲存。");
+            render();
+          }).catch(function (err) {
+            $("editError").textContent = "儲存失敗：" + ((err && err.message) || "");
+            $("editError").hidden = false;
+          });
+        });
+        var tagRow = $("editTagRow");
+        tagRow.addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-pick-tag]");
+          if (!btn) return;
+          state.editTagId = btn.getAttribute("data-pick-tag");
+          tagRow.innerHTML = tagPickerHtml(state.editTagId);
+        });
+        setupVoice($("voiceEdit"), $("editTitle"), $("voiceEditStatus"),
+          state.elder ? "聽到了，請檢查下面的文字，沒問題就點「儲存修改」。" : "聽到了，請檢查文字，沒問題就點「儲存」。",
+          "用說的修改");
+      }
+
+      $("listArea").addEventListener("click", function (e) {
+        var btn;
+        if ((btn = e.target.closest("[data-edit]"))) { startEdit(btn.getAttribute("data-edit")); return; }
+        if ((btn = e.target.closest("[data-move-up]"))) { moveTask(btn.getAttribute("data-move-up"), -1); return; }
+        if ((btn = e.target.closest("[data-move-down]"))) { moveTask(btn.getAttribute("data-move-down"), 1); return; }
+        if (e.target.closest("[data-cancel-edit]")) { cancelEdit(); return; }
+        if ((btn = e.target.closest("[data-delete]"))) {
+          state.confirmDeleteId = btn.getAttribute("data-delete");
+          $("listArea").innerHTML = ""; renderList(); return;
+        }
+        if (e.target.closest("[data-keep]")) {
+          state.confirmDeleteId = null;
+          $("listArea").innerHTML = ""; renderList(); return;
+        }
+        if ((btn = e.target.closest("[data-confirm-delete]"))) {
+          var delId = btn.getAttribute("data-confirm-delete");
+          if (!todosRef) return;
+          todosRef.child(delId).remove().then(function () {
+            state.editingId = null;
+            state.confirmDeleteId = null;
+            $("listArea").innerHTML = "";
+            toast("已刪除。");
+            render();
+          }).catch(writeError);
+          return;
+        }
+        if (e.target.closest("[data-edit-form]")) return;
+        var card = e.target.closest("[data-card]");
+        if (card) {
+          if (window.getSelection && window.getSelection().toString()) return;
+          toggleDone(card.getAttribute("data-card"));
+        }
+      });
+
+      /* ---------- 語音輸入（說完只填入，不自動送出） ---------- */
+      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      function voiceErrorMessage(error) {
+        switch (error) {
+          case "not-allowed": case "service-not-allowed":
+            return "麥克風權限被拒絕。請在瀏覽器設定允許麥克風，或點輸入框用鍵盤上的麥克風說話。";
+          case "audio-capture":
+            return "找不到可用的麥克風，請確認裝置麥克風正常，或點輸入框用鍵盤上的麥克風說話。";
+          case "no-speech": return "沒聽到聲音，請靠近麥克風再說一次。";
+          case "network": return "語音辨識需要網路，請檢查連線後再試一次。";
+          case "language-not-supported":
+            return "這個裝置不支援中文語音辨識，請點輸入框用鍵盤上的麥克風說話。";
+          default:
+            return "語音輸入失敗，請再試一次，或點輸入框用鍵盤上的麥克風說話。";
+        }
+      }
+      function joinVoiceText(base, spoken) {
+        if (!base) return spoken;
+        if (!spoken) return base;
+        var needSpace = /[A-Za-z0-9]$/.test(base) && /^[A-Za-z0-9]/.test(spoken);
+        return base + (needSpace ? " " : "") + spoken;
+      }
+      function setupVoice(btn, input, statusEl, doneMessage, elderLabel) {
+        if (!btn || !input) return;
+        var labelEl = btn.querySelector(".vlabel");
+        var rec = null, base = "", gotFinal = false, errorMsg = "", stopping = false;
+        function setStatus(msg, listening) {
+          if (!statusEl) return;
+          statusEl.textContent = msg;
+          statusEl.className = "voice-status" + (listening ? " listening" : "");
+        }
+        function resetBtn() {
+          btn.classList.remove("listening");
+          btn.setAttribute("aria-pressed", "false");
+          if (labelEl) labelEl.textContent = elderLabel;
+        }
+        btn.addEventListener("click", function () {
+          if (rec) { stopping = true; try { rec.stop(); } catch (e) { rec = null; resetBtn(); } return; }
+          if (!SpeechRec) {
+            input.focus();
+            setStatus("這個裝置要用鍵盤麥克風：已幫你點開輸入框，請點鍵盤上的麥克風圖示說話。", false);
+            return;
+          }
+          errorMsg = ""; gotFinal = false; stopping = false; base = input.value;
+          rec = new SpeechRec();
+          rec.lang = "zh-TW";
+          rec.continuous = false;
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
+          rec.onresult = function (e) {
+            var finalText = "", interimText = "";
+            for (var i = 0; i < e.results.length; i++) {
+              var result = e.results[i];
+              if (!result || !result[0]) continue;
+              if (result.isFinal) { finalText += result[0].transcript; gotFinal = true; }
+              else interimText += result[0].transcript;
+            }
+            var spoken = interimText ? finalText + interimText : finalText.replace(/[。．\s]+$/, "");
+            input.value = joinVoiceText(base, spoken).slice(0, 200);
+          };
+          rec.onerror = function (e) {
+            if (e.error === "aborted" && stopping) return;
+            errorMsg = voiceErrorMessage(e.error);
+            setStatus(errorMsg, true);
+          };
+          rec.onend = function () {
+            rec = null;
+            resetBtn();
+            if (errorMsg) setStatus(errorMsg, false);
+            else if (gotFinal) { setStatus(doneMessage, false); input.focus(); }
+            else if (!stopping) setStatus("沒聽到聲音，請靠近麥克風再說一次。", false);
+            else setStatus("", false);
+          };
+          try {
+            rec.start();
+            btn.classList.add("listening");
+            btn.setAttribute("aria-pressed", "true");
+            if (labelEl) labelEl.textContent = "聆聽中…點一下停止";
+            setStatus("聆聽中…請說話，說完會自動停止，也可以再點一次麥克風停止。", true);
+          } catch (err) {
+            rec = null;
+            resetBtn();
+            setStatus("語音輸入無法啟動，請再試一次，或點輸入框用鍵盤上的麥克風說話。", false);
+          }
+        });
+      }
+      setupVoice($("voiceAdd"), $("newTitle"), $("voiceAddStatus"),
+        "聽到了，請檢查文字，沒問題就點「新增」。", "用說的新增");
+
+      /* ---------- 匯出單一 HTML / 複製規則 ---------- */
+      $("exportBtn").addEventListener("click", function () {
+        var clone = document.documentElement.cloneNode(true);
+        var setText = function (sel, text) { var el = clone.querySelector(sel); if (el) el.textContent = text; };
+        var setHtml = function (sel, html) { var el = clone.querySelector(sel); if (el) el.innerHTML = html; };
+        setHtml("#listArea", "");
+        setHtml("#tagRow", "");
+        setHtml("#tagManager", "");
+        setHtml("#newTagColors", "");
+        setHtml("#peopleList", "");
+        setHtml("#tagFilterLine", "");
+        setText("#headline", "待辦事項");
+        setText("#summaryLine", "");
+        setText("#dateLine", "");
+        setText("#statusText", "連線中…");
+        var banner = clone.querySelector("#errorBanner");
+        if (banner) { banner.innerHTML = ""; banner.classList.remove("show"); }
+        var dot = clone.querySelector("#dot"); if (dot) dot.className = "dot";
+        var progress = clone.querySelector("#progressRow"); if (progress) progress.hidden = true;
+        var manager = clone.querySelector("#tagManager"); if (manager) manager.hidden = true;
+        var newTag = clone.querySelector("#newTagPanel"); if (newTag) newTag.hidden = true;
+        var detail = clone.querySelector("#addDetail"); if (detail) detail.hidden = true;
+        var expand = clone.querySelector("#expandBtn");
+        if (expand) { expand.setAttribute("aria-expanded", "false"); expand.textContent = "＋ 到期日 / 負責人 / 備註"; }
+        var quick = clone.querySelector("#quickChips"); if (quick) quick.style.display = "";
+        Array.prototype.forEach.call(clone.querySelectorAll("input, textarea"), function (el) {
+          if (el.type === "checkbox" || el.type === "radio") el.removeAttribute("checked");
+          else el.removeAttribute("value");
+          if (el.tagName === "TEXTAREA") el.textContent = "";
+        });
+        Array.prototype.forEach.call(clone.querySelectorAll("[data-count]"), function (el) { el.hidden = true; el.textContent = ""; });
+        Array.prototype.forEach.call(clone.querySelectorAll("[data-elder-count]"), function (el) { el.textContent = ""; });
+        clone.querySelector("body").classList.remove("elder");
+        var toastEl = clone.querySelector("#toast");
+        if (toastEl) { toastEl.className = "toast"; toastEl.textContent = ""; }
+        var html = "<!doctype html>\n" + clone.outerHTML;
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast("已下載 index.html，可上傳到 GitHub Pages");
+      });
+
+      $("copyRules").addEventListener("click", function () {
+        var text = $("rulesText").textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { toast("規則已複製"); });
+        } else {
+          toast("請長按上方規則文字手動複製");
+        }
+      });
+
+      /* ---------- 初始化 ---------- */
+      state.elder = initialElderMode();
+      document.body.classList.toggle("elder", state.elder);
+      syncQuickChips();
+      render();
+    </script>
+  </body>
+</html>
