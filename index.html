@@ -58,6 +58,64 @@
       input::placeholder, textarea::placeholder { color: var(--dim); opacity: .75; }
       main { max-width: 768px; margin: 0 auto; padding: 20px 16px 96px; display: flex; flex-direction: column; }
       @media (min-width: 640px) { main { padding-left: 24px; padding-right: 24px; } }
+      main[hidden] { display: none; }
+
+      /* Google 登入閘門 */
+      .auth-gate {
+        min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+        padding: 24px 16px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .auth-gate[hidden] { display: none; }
+      .auth-card {
+        width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 24px; padding: 32px 28px; box-shadow: 0 8px 32px rgba(0,0,0,.08);
+      }
+      @media (max-width: 480px) { .auth-card { padding: 28px 20px; } }
+      .auth-title { margin: 0 0 10px; font-size: 2rem; line-height: 1.2; letter-spacing: -0.01em; }
+      .auth-sub { margin: 0 0 20px; color: var(--dim); line-height: 1.7; }
+      .auth-loading { text-align: center; color: var(--dim); padding: 16px 0; }
+      .auth-loading p { margin: 14px 0 0; }
+      .spinner {
+        width: 36px; height: 36px; margin: 0 auto; border-radius: 50%;
+        border: 4px solid var(--surface-2); border-top-color: var(--accent);
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+      .google-btn {
+        display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;
+        min-height: 56px; border: 1px solid var(--border); border-radius: 16px;
+        background: #ffffff; color: #1f1f1f; font-size: 1.1rem; font-weight: 700; padding: 14px 20px;
+      }
+      .google-btn svg { flex: none; }
+      .google-btn:disabled { opacity: .6; cursor: wait; }
+      .secondary-btn {
+        width: 100%; min-height: 52px; border: 1px solid var(--border); border-radius: 16px;
+        background: var(--surface-2); color: var(--text); font-size: 1rem; font-weight: 700; padding: 12px 20px;
+      }
+      .auth-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+      .auth-note { margin: 16px 0 0; font-size: 0.92rem; color: var(--dim); line-height: 1.7; }
+      .auth-error {
+        margin: 14px 0 0; padding: 12px 14px; border-radius: 12px;
+        background: var(--danger-soft); color: var(--danger); font-size: 0.92rem; line-height: 1.6;
+      }
+      .auth-error[hidden] { display: none; }
+      .denied-email { font-weight: 700; color: var(--text); word-break: break-all; }
+      .auth-setup { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 6px; }
+      .auth-setup summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+      .auth-setup ol { line-height: 1.9; padding-left: 1.4em; margin: 8px 0; }
+      .auth-setup pre { background: var(--bg); padding: 12px; border-radius: 8px; font-size: 0.82rem; white-space: pre-wrap; word-break: break-all; }
+      .auth-setup .note { color: var(--dim); font-size: 0.9rem; line-height: 1.7; }
+      .auth-setup .tool-btn { margin: 4px 8px 4px 0; }
+      .user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+      .user-bar[hidden] { display: none; }
+      .user-label { font-size: 0.85rem; color: var(--dim); word-break: break-all; text-align: right; }
+      body.elder .auth-title { font-size: 2.5rem; }
+      body.elder .auth-sub, body.elder .auth-note { font-size: 1.25rem; }
+      body.elder .google-btn { font-size: 1.4rem; min-height: 72px; }
+      body.elder .secondary-btn { font-size: 1.25rem; min-height: 64px; }
+      body.elder .user-label { font-size: 1.1rem; }
+      body.elder #logoutBtn { font-size: 1.1rem; padding: 10px 20px; }
 
       /* 概覽 */
       .overview { order: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
@@ -380,7 +438,62 @@
     </style>
   </head>
   <body>
-    <main>
+    <section class="auth-gate" id="authGate" aria-label="登入">
+      <div class="auth-card">
+        <div class="auth-loading" id="authLoading" role="status">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>確認登入狀態中…</p>
+        </div>
+        <div id="authLogin" hidden>
+          <h1 class="auth-title">待辦事項</h1>
+          <p class="auth-sub">家人共用的待辦清單。請用 Google 帳號登入，只有允許名單內的家人帳號能看和修改清單。</p>
+          <button type="button" class="google-btn" id="googleLoginBtn"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>用 Google 登入</button>
+          <p class="auth-error" id="authError" role="alert" hidden></p>
+          <p class="auth-note">登入後這台裝置會記住狀態，下次打開不用再登入。要換帳號，先在頁首登出再重新登入。</p>
+          <details class="auth-setup">
+            <summary>第一次設定（管理員看）</summary>
+            <ol>
+              <li>Firebase 主控台 → 左邊 <strong>Authentication</strong> →「開始使用」→「Sign-in method」→ 選 <strong>Google</strong> → 啟用，支援信箱選你自己的信箱，儲存。</li>
+              <li>Authentication →「Settings」→「Authorized domains」→「Add domain」，加入 GitHub Pages 網域（例如 <strong>wwhhsc.github.io</strong>，只填網域，不要加 https:// 和 /todo）。沒加這步登入會失敗。</li>
+              <li>重新整理這個頁面，用 <strong>wuwenhsiung@gmail.com</strong> 登入，確認進得去清單。</li>
+              <li>登入成功後，再到 Firebase 主控台 → Realtime Database →「規則」，換成下面這份並按「發布」；發布後重新整理，確認清單還看得到。順序不要顛倒：先開登入、登入成功，再換規則，才不會把自己鎖在外面。</li>
+            </ol>
+            <pre id="rulesTextAuth">{
+  "rules": {
+    "todos": {
+      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
+      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+    },
+    "lists": {
+      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
+      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+    },
+    "center": {
+      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
+      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+    }
+  }
+}</pre>
+            <button type="button" class="tool-btn" data-copy-rules="rulesTextAuth">複製規則</button>
+            <p class="note">規則裡的 <strong>center</strong> 是活動中心版共用同一個 Firebase 專案的節點，一起保護才不會被擋掉；沒在用活動中心版可以刪掉那一段。之後加家人信箱，要改兩個地方：這份 index.html 的 <strong>ALLOWED_EMAILS</strong> 名單加一行，上面規則的信箱條件也要加上家人信箱，少一邊就會被擋。</p>
+            <button type="button" class="tool-btn" id="exportBtnAuth">⬇ 匯出 HTML（上傳 GitHub 用）</button>
+          </details>
+        </div>
+        <div id="authDenied" hidden>
+          <h1 class="auth-title">沒有權限</h1>
+          <p class="auth-sub">你登入的帳號 <span class="denied-email" id="deniedEmail"></span> 不在允許名單內，所以不能看這份清單。</p>
+          <p class="auth-sub">請換成家人帳號登入；如果你是家人，請把這個信箱告訴管理員，請他加入名單。</p>
+          <div class="auth-actions">
+            <button type="button" class="google-btn" id="switchAccountBtn"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>換一個 Google 帳號</button>
+            <button type="button" class="secondary-btn" id="deniedLogoutBtn">登出</button>
+          </div>
+          <p class="auth-error" id="deniedError" role="alert" hidden></p>
+        </div>
+        <noscript><p class="auth-error">這個頁面需要開啟 JavaScript 才能登入和使用清單。</p></noscript>
+      </div>
+    </section>
+
+    <main id="appMain" hidden>
       <section class="overview">
         <div>
           <p class="date-line" id="dateLine"></p>
@@ -389,6 +502,10 @@
         </div>
         <div class="overview-side">
           <button class="elder-back" id="elderBack">一般版</button>
+          <div class="user-bar" id="userBar" hidden>
+            <span class="user-label" id="userLabel"></span>
+            <button class="tool-btn" id="logoutBtn">登出</button>
+          </div>
           <span class="status"><span class="dot" id="dot"></span><span id="statusText">連線中…</span></span>
           <div class="progress-row" id="progressRow" hidden>
             <div class="progress-track" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="progressBar">
@@ -502,47 +619,41 @@
       </section>
 
       <details class="setup">
-        <summary>部署到 GitHub Pages 的步驟</summary>
+        <summary>部署與 Google 登入設定（管理員看）</summary>
         <ol>
-          <li>按上方「⬇ 匯出 HTML」，會下載一個 <strong>index.html</strong> 檔（檔名不要改）。</li>
-          <li>到 GitHub 建立一個新的 repository（例如取名 <strong>todo</strong>，設為 Public）。</li>
-          <li>在 repo 頁面點「uploading an existing file」，把 index.html 上傳上去並 Commit。</li>
-          <li>進 repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
-          <li>等約 1 分鐘，頁面上方會出現網址（像 <strong>你的帳號.github.io/todo</strong>），把這個網址分享給家人，手機、電腦打開都是同一份清單、即時同步。</li>
+          <li><strong>開啟 Google 登入：</strong>Firebase 主控台 → 左邊 <strong>Authentication</strong> →「開始使用」→「Sign-in method」→ 選 <strong>Google</strong> → 啟用，支援信箱選你自己的信箱，儲存。</li>
+          <li><strong>加入授權網域：</strong>Authentication →「Settings」→「Authorized domains」→「Add domain」，加入 GitHub Pages 網域，例如 <strong>wwhhsc.github.io</strong>（只填網域，不要加 https://，也不要加 /todo）。沒加這步，登入會出現 unauthorized-domain 錯誤。</li>
+          <li><strong>上傳網頁：</strong>按上方「⬇ 匯出 HTML」下載 index.html（檔名不要改），上傳到 GitHub repo 覆蓋舊檔；repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
+          <li><strong>先登入測試：</strong>打開 GitHub Pages 網址（像 <strong>你的帳號.github.io/todo</strong>），用 <strong>wuwenhsiung@gmail.com</strong> 登入，確認進得去清單。</li>
+          <li><strong>最後換規則：</strong>登入成功後，再到 Firebase 主控台 → Realtime Database →「規則」，換成下面這份並按「發布」。順序不要顛倒：先開登入、登入成功，再換規則，才不會把自己鎖在外面。發布後重新整理網頁，確認清單還看得到。</li>
         </ol>
-        <p class="note">資料放在 Firebase Realtime Database（專案 todo-f6285）的 <strong>todos</strong>（事項）與 <strong>lists</strong>（標籤）節點。如果打開網頁出現「連不上資料庫」或標籤無法儲存，到 Firebase 主控台 → Realtime Database → 規則，把規則改成下面這樣並發布（舊版只有 todos 的規則要補上 lists，標籤管理才能同步）：</p>
+        <p class="note">規則裡的 <strong>center</strong> 是活動中心版共用同一個 Firebase 專案的節點，一起保護才不會被這份規則擋掉；如果沒在用活動中心版，可以刪掉 center 那一段。資料節點：<strong>todos</strong>（事項）、<strong>lists</strong>（標籤）、<strong>center</strong>（活動中心）。</p>
         <pre id="rulesText">{
   "rules": {
     "todos": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
+      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
     },
     "lists": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
+      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+    },
+    "center": {
+      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
+      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
     }
   }
 }</pre>
-        <button class="tool-btn" id="copyRules">複製規則</button>
-        <p class="note"><strong>安全提醒：</strong>上面的規則代表「任何知道網址（或資料庫位置）的人，不用登入就能看、改、甚至刪除整份清單」。家人共用很方便，但請不要把網址公開貼到網路上，也不要在清單裡放密碼、證件號碼等敏感資料。想更安全，之後可以請 Muse 幫忙加上 Google 登入，只允許家人帳號存取，規則會改成類似：</p>
-        <pre>{
-  "rules": {
-    "todos": {
-      ".read": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')",
-      ".write": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')"
-    },
-    "lists": {
-      ".read": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')",
-      ".write": "auth != null && (auth.token.email === '家人1@gmail.com' || auth.token.email === '家人2@gmail.com')"
-    }
-  }
-}</pre>
+        <button class="tool-btn" data-copy-rules="rulesText">複製規則</button>
+        <p class="note"><strong>之後加家人帳號，要改兩個地方，少一邊就會被擋：</strong>(1) 這份 index.html 裡搜尋 <strong>ALLOWED_EMAILS</strong>，在名單加一行家人信箱，重新上傳到 GitHub（或請 Muse 改）；(2) 上面規則三個節點的信箱條件都改成 <strong>(auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == '家人信箱')</strong>，再發布。活動中心版如果也要讓家人用，同樣要把家人信箱加進去。</p>
+        <p class="note"><strong>安全提醒：</strong>換好規則後，只有名單內的 Google 帳號能讀寫資料，知道網址也進不去。網頁程式裡的 Firebase apiKey 本來就要公開放，它只是專案的門牌號碼、不是密碼；GitHub 若寄「金鑰外洩」警告，可以選 False positive 關掉。清單裡仍不要放密碼、證件號碼等敏感資料。</p>
       </details>
     </main>
 
     <div class="toast" id="toast" role="status"></div>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script>
       var firebaseConfig = {
@@ -555,6 +666,13 @@
         appId: "1:879078277684:web:011cadd352e99decc58061",
         measurementId: "G-V1X1TH2B56"
       };
+
+      /* 允許登入的 Google 信箱名單（集中放這裡，方便修改）。
+         之後加家人：在下面加一行信箱，重新上傳 index.html；
+         同時 Firebase 資料庫規則的信箱條件也要加上家人信箱，兩邊都要改。 */
+      var ALLOWED_EMAILS = [
+        "wuwenhsiung@gmail.com"
+      ];
 
       /* 標籤只用彩虹七色：紅、橙、黃、綠、藍、靛、紫；未分類用灰色。 */
       var RAINBOW = [
@@ -612,7 +730,9 @@
         confirmDeleteTagId: null,
         editingId: null,
         editTagId: "",
-        confirmDeleteId: null
+        confirmDeleteId: null,
+        user: null,           // 目前登入的 Google 使用者（未登入為 null）
+        authorized: false     // 登入信箱是否在允許名單內
       };
 
       var $ = function (id) { return document.getElementById(id); };
@@ -713,8 +833,26 @@
       }
 
       /* ---------- Firebase ---------- */
-      var db = null, todosRef = null, listsRef = null;
-      var RULES_HTML = "<pre>{\n  \"rules\": {\n    \"todos\": { \".read\": true, \".write\": true },\n    \"lists\": { \".read\": true, \".write\": true }\n  }\n}</pre>";
+      var db = null, todosRef = null, listsRef = null, auth = null;
+      var dataAttached = false;
+      var RULES_HTML = "<pre>" + [
+        "{",
+        '  "rules": {',
+        '    "todos": {',
+        "      \".read\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\",",
+        "      \".write\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\"",
+        "    },",
+        '    "lists": {',
+        "      \".read\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\",",
+        "      \".write\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\"",
+        "    },",
+        '    "center": {',
+        "      \".read\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\",",
+        "      \".write\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\"",
+        "    }",
+        "  }",
+        "}"
+      ].join("\n") + "</pre>";
 
       function showDbError(detail, kind) {
         state.loadError = true;
@@ -724,7 +862,7 @@
             "這通常是網路問題（例如網路擋住了 Google 的伺服器）。請確認網路正常後，重新整理這個頁面。";
         } else if (kind === "permission") {
           body = "<strong>資料庫拒絕存取，清單暫時無法讀寫。</strong><br>" +
-            "這是 Firebase 的資料庫規則還沒開放。請到 Firebase 主控台 → Realtime Database → 規則，改成下面這樣並按「發布」，再重新整理這個頁面：" + RULES_HTML;
+            "可能是 Firebase 資料庫規則還沒換成登入版，或登入的信箱不在規則名單內。請確認你登入的是允許名單內的帳號，並到 Firebase 主控台 → Realtime Database → 規則，改成下面這樣並按「發布」，再重新整理這個頁面：" + RULES_HTML;
         } else {
           body = "<strong>連不上資料庫，清單暫時無法讀寫。</strong><br>" +
             "請確認網路正常後重新整理；若一直失敗，可能是 Firebase 資料庫規則未開放，可到 Firebase 主控台 → Realtime Database → 規則檢查。";
@@ -737,8 +875,8 @@
       }
       function showListsError(detail) {
         state.listsError = true;
-        bannerEl.innerHTML = "<strong>標籤資料還沒開放同步。</strong><br>" +
-          "事項照常可用，但標籤的新增／改名／換色／刪除需要把 Firebase 規則補上 <strong>lists</strong> 節點：" +
+        bannerEl.innerHTML = "<strong>標籤資料被資料庫拒絕。</strong><br>" +
+          "事項照常可用，但標籤的新增／改名／換色／刪除被擋下了。請確認 Firebase 規則已換成登入版（包含 <strong>lists</strong> 節點、信箱在名單內）：" +
           "到 Firebase 主控台 → Realtime Database → 規則，改成下面這樣並按「發布」，再重新整理。" + RULES_HTML +
           (detail ? "錯誤訊息：" + esc(detail) : "");
         bannerEl.classList.add("show");
@@ -766,12 +904,76 @@
         });
       }
 
-      try {
-        if (typeof firebase === "undefined") throw new Error("SDK_NOT_LOADED");
-        firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-        todosRef = db.ref("todos");
-        listsRef = db.ref("lists");
+      /* ---------- Google 登入帳號控管 ---------- */
+      function isAllowedEmail(email) {
+        if (!email) return false;
+        var target = String(email).trim().toLowerCase();
+        return ALLOWED_EMAILS.some(function (item) {
+          return String(item).trim().toLowerCase() === target;
+        });
+      }
+      function showAuthError(message, denied) {
+        var el = $(denied ? "deniedError" : "authError");
+        if (!el) return;
+        el.textContent = message || "";
+        el.hidden = !message;
+      }
+      function clearAuthErrors() {
+        showAuthError("", false);
+        showAuthError("", true);
+      }
+      function setLoginBusy(busy) {
+        ["googleLoginBtn", "switchAccountBtn"].forEach(function (id) {
+          var btn = $(id);
+          if (btn) {
+            btn.disabled = busy;
+            btn.setAttribute("aria-busy", busy ? "true" : "false");
+          }
+        });
+      }
+      function setAuthView(view, user) {
+        $("authGate").hidden = view === "app";
+        $("appMain").hidden = view !== "app";
+        $("authLoading").hidden = view !== "loading";
+        $("authLogin").hidden = view !== "login";
+        $("authDenied").hidden = view !== "denied";
+        if (view === "denied") $("deniedEmail").textContent = (user && user.email) || "";
+        if (view === "app" && user) {
+          $("userBar").hidden = false;
+          $("userLabel").textContent = user.displayName
+            ? user.displayName + "・" + (user.email || "")
+            : (user.email || "");
+        } else {
+          $("userBar").hidden = true;
+          $("userLabel").textContent = "";
+        }
+      }
+      function detachDataListeners() {
+        if (!dataAttached) return;
+        if (todosRef) todosRef.off();
+        if (listsRef) listsRef.off();
+        if (db) db.ref(".info/connected").off();
+        dataAttached = false;
+      }
+      function resetDataState() {
+        state.todos = {};
+        state.lists = null;
+        state.loaded = false;
+        state.loadError = false;
+        state.listsError = false;
+        state.editingId = null;
+        state.confirmDeleteId = null;
+        bannerEl.classList.remove("show");
+        bannerEl.innerHTML = "";
+        dotEl.className = "dot";
+        statusEl.textContent = "連線中…";
+        var area = $("listArea");
+        if (area) area.innerHTML = "";
+      }
+      /* 只有登入且信箱在名單內，才開始載入 todos / lists 資料。 */
+      function attachDataListeners() {
+        if (dataAttached || !db) return;
+        dataAttached = true;
 
         db.ref(".info/connected").on("value", function (snap) {
           if (snap.val() === true) {
@@ -809,9 +1011,113 @@
           if (/permission/i.test(msg)) showListsError(msg);
           render();
         });
+      }
+      function handleAuthUser(user) {
+        state.user = user || null;
+        setLoginBusy(false);
+        if (!user) {
+          state.authorized = false;
+          detachDataListeners();
+          resetDataState();
+          setAuthView("login");
+          render();
+          return;
+        }
+        clearAuthErrors();
+        if (!isAllowedEmail(user.email)) {
+          state.authorized = false;
+          detachDataListeners();
+          resetDataState();
+          setAuthView("denied", user);
+          render();
+          return;
+        }
+        state.authorized = true;
+        setAuthView("app", user);
+        attachDataListeners();
+        render();
+      }
+      function authErrorMessage(err) {
+        var code = (err && err.code) || "";
+        switch (code) {
+          case "auth/popup-closed-by-user":
+            return "登入視窗被關閉了。請再點一次「用 Google 登入」，並完成帳號選擇。";
+          case "auth/cancelled-popup-request":
+            return "登入被取消了，請再點一次「用 Google 登入」。";
+          case "auth/unauthorized-domain":
+            return "這個網域還沒加入 Firebase 授權網域。請到 Firebase 主控台 → Authentication → Settings → Authorized domains，加入目前網址的網域（GitHub Pages 是「帳號.github.io」，只填網域），再重新整理這個頁面。";
+          case "auth/operation-not-allowed":
+            return "Firebase 還沒開啟 Google 登入。請到 Firebase 主控台 → Authentication → Sign-in method → Google，啟用後再重新整理這個頁面。";
+          case "auth/network-request-failed":
+            return "網路連線失敗，請確認網路正常後再試一次。";
+          default:
+            return "登入失敗：" + ((err && err.message) || code || "未知錯誤") + "。請再試一次。";
+        }
+      }
+      function signInWithGoogle(fromDenied) {
+        if (!auth) {
+          showAuthError("登入功能尚未載入，請確認網路正常後重新整理這個頁面。", fromDenied);
+          return;
+        }
+        clearAuthErrors();
+        setLoginBusy(true);
+        var provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        auth.signInWithPopup(provider).then(function () {
+          setLoginBusy(false);
+        }).catch(function (err) {
+          var code = (err && err.code) || "";
+          /* 彈出視窗被擋（常見於手機或 App 內瀏覽器）時，改用跳轉登入。 */
+          if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+            auth.signInWithRedirect(provider).catch(function (err2) {
+              setLoginBusy(false);
+              showAuthError(authErrorMessage(err2), fromDenied);
+            });
+            return;
+          }
+          setLoginBusy(false);
+          showAuthError(authErrorMessage(err), fromDenied);
+        });
+      }
+      function signOutUser() {
+        if (!auth) return;
+        auth.signOut().catch(function (err) {
+          toast("登出失敗：" + ((err && err.message) || ""), true);
+        });
+      }
+      $("googleLoginBtn").addEventListener("click", function () { signInWithGoogle(false); });
+      $("switchAccountBtn").addEventListener("click", function () { signInWithGoogle(true); });
+      $("deniedLogoutBtn").addEventListener("click", signOutUser);
+      $("logoutBtn").addEventListener("click", signOutUser);
+
+      try {
+        if (typeof firebase === "undefined" || typeof firebase.auth !== "function" ||
+            typeof firebase.database !== "function") throw new Error("SDK_NOT_LOADED");
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        try {
+          var persistence = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+          if (persistence && persistence.catch) persistence.catch(function () { /* 預設就是持久登入 */ });
+        } catch (e) { /* 預設就是持久登入 */ }
+        db = firebase.database();
+        todosRef = db.ref("todos");
+        listsRef = db.ref("lists");
+
+        /* 跳轉登入回來時，把錯誤顯示在登入畫面（成功則由 onAuthStateChanged 處理）。 */
+        auth.getRedirectResult().catch(function (err) {
+          showAuthError(authErrorMessage(err), false);
+        });
+        auth.onAuthStateChanged(handleAuthUser, function (err) {
+          setAuthView("login");
+          showAuthError(authErrorMessage(err), false);
+        });
       } catch (e) {
-        if (e && e.message === "SDK_NOT_LOADED") showDbError("", "sdk");
-        else showDbError(e && e.message, "other");
+        setAuthView("login");
+        if (e && e.message === "SDK_NOT_LOADED") {
+          showAuthError("Firebase 程式庫載入失敗，登入功能無法使用。這通常是網路問題（例如網路擋住了 Google 的伺服器），請確認網路正常後重新整理這個頁面。", false);
+        } else {
+          showAuthError("登入功能初始化失敗：" + ((e && e.message) || e) + "。請重新整理再試一次。", false);
+        }
       }
 
       /* ---------- 長輩版偏好（記住這台裝置） ---------- */
@@ -1686,7 +1992,7 @@
         "聽到了，請檢查文字，沒問題就點「新增」。", "用說的新增");
 
       /* ---------- 匯出單一 HTML / 複製規則 ---------- */
-      $("exportBtn").addEventListener("click", function () {
+      function exportHtml() {
         var clone = document.documentElement.cloneNode(true);
         var setText = function (sel, text) { var el = clone.querySelector(sel); if (el) el.textContent = text; };
         var setHtml = function (sel, html) { var el = clone.querySelector(sel); if (el) el.innerHTML = html; };
@@ -1700,6 +2006,22 @@
         setText("#summaryLine", "");
         setText("#dateLine", "");
         setText("#statusText", "連線中…");
+        var gate = clone.querySelector("#authGate"); if (gate) gate.hidden = false;
+        var appMain = clone.querySelector("#appMain"); if (appMain) appMain.hidden = true;
+        var authLoading = clone.querySelector("#authLoading"); if (authLoading) authLoading.hidden = false;
+        var authLogin = clone.querySelector("#authLogin"); if (authLogin) authLogin.hidden = true;
+        var authDenied = clone.querySelector("#authDenied"); if (authDenied) authDenied.hidden = true;
+        ["#authError", "#deniedError"].forEach(function (sel) {
+          var el = clone.querySelector(sel);
+          if (el) { el.textContent = ""; el.hidden = true; }
+        });
+        setText("#deniedEmail", "");
+        setText("#userLabel", "");
+        var userBar = clone.querySelector("#userBar"); if (userBar) userBar.hidden = true;
+        Array.prototype.forEach.call(clone.querySelectorAll("details"), function (el) { el.removeAttribute("open"); });
+        Array.prototype.forEach.call(clone.querySelectorAll("#googleLoginBtn, #switchAccountBtn"), function (el) {
+          el.disabled = false; el.removeAttribute("disabled"); el.removeAttribute("aria-busy");
+        });
         var banner = clone.querySelector("#errorBanner");
         if (banner) { banner.innerHTML = ""; banner.classList.remove("show"); }
         var dot = clone.querySelector("#dot"); if (dot) dot.className = "dot";
@@ -1730,15 +2052,20 @@
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
         toast("已下載 index.html，可上傳到 GitHub Pages");
-      });
+      }
+      $("exportBtn").addEventListener("click", exportHtml);
+      $("exportBtnAuth").addEventListener("click", exportHtml);
 
-      $("copyRules").addEventListener("click", function () {
-        var text = $("rulesText").textContent;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () { toast("規則已複製"); });
-        } else {
-          toast("請長按上方規則文字手動複製");
-        }
+      Array.prototype.forEach.call(document.querySelectorAll("[data-copy-rules]"), function (btn) {
+        btn.addEventListener("click", function () {
+          var target = $(btn.getAttribute("data-copy-rules"));
+          var text = target ? target.textContent : "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { toast("規則已複製"); });
+          } else {
+            toast("請長按上方規則文字手動複製");
+          }
+        });
       });
 
       /* ---------- 初始化 ---------- */
