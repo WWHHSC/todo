@@ -137,6 +137,48 @@
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
         border-radius: 999px; padding: 6px 14px; font-size: 0.9rem;
       }
+      .tool-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+      /* 匯入確認視窗 */
+      .modal-overlay {
+        position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+        padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: rgba(0,0,0,.55);
+      }
+      .modal-overlay[hidden] { display: none; }
+      .modal-card {
+        width: 100%; max-width: 520px; max-height: calc(100dvh - 32px); overflow-y: auto;
+        background: var(--surface); color: var(--text); border: 1px solid var(--border);
+        border-radius: 24px; padding: 24px; box-shadow: 0 16px 48px rgba(0,0,0,.3);
+      }
+      .modal-card h2 { margin: 0 0 10px; font-size: 1.4rem; line-height: 1.3; }
+      .modal-card p { margin: 0 0 10px; line-height: 1.7; }
+      .modal-card .dim { color: var(--dim); font-size: 0.92rem; word-break: break-all; }
+      .import-preview {
+        margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2);
+        font-size: 0.92rem; line-height: 1.7; word-break: break-word;
+      }
+      .import-preview ul { margin: 0; padding-left: 1.3em; }
+      .import-preview .more { color: var(--dim); }
+      .modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+      .modal-actions .primary-btn {
+        width: 100%; min-height: 52px; border: none; border-radius: 16px;
+        background: var(--accent); color: var(--on-accent); font-size: 1.05rem; font-weight: 700; padding: 12px 20px;
+      }
+      .modal-actions .danger-btn {
+        width: 100%; min-height: 52px; border: 2px solid var(--danger); border-radius: 16px;
+        background: var(--danger-soft); color: var(--danger); font-size: 1.05rem; font-weight: 700; padding: 12px 20px;
+      }
+      .modal-actions .danger-solid-btn {
+        width: 100%; min-height: 52px; border: none; border-radius: 16px;
+        background: var(--danger); color: #fff; font-size: 1.05rem; font-weight: 700; padding: 12px 20px;
+      }
+      .modal-actions button:disabled { opacity: .6; cursor: wait; }
+      .overwrite-warn {
+        margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+        background: var(--danger-soft); color: var(--danger); line-height: 1.7; font-weight: 600;
+      }
+      .overwrite-warn[hidden], .modal-actions[hidden] { display: none; }
 
       .banner {
         display: none; order: 2; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
@@ -366,7 +408,7 @@
       body.elder .elder-entry { display: none; }
       body.elder .elder-hint { display: block; }
       body.elder .elder-back { display: block; }
-      body.elder .overview-side .progress-row, body.elder #exportBtn { display: none; }
+      body.elder .overview-side .progress-row, body.elder .tool-row { display: none; }
       body.elder .date-line { font-size: 1.25rem; font-weight: 500; }
       body.elder h1 { font-size: 2.5rem; }
       @media (min-width: 640px) { body.elder h1 { font-size: 3rem; } }
@@ -461,16 +503,16 @@
             <pre id="rulesTextAuth">{
   "rules": {
     "todos": {
-      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
-      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
     },
     "lists": {
-      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
-      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
     },
     "center": {
-      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
-      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
     }
   }
 }</pre>
@@ -513,7 +555,11 @@
             </div>
             <span id="progressText">0%</span>
           </div>
-          <button class="tool-btn" id="exportBtn">⬇ 匯出 HTML</button>
+          <div class="tool-row">
+            <button class="tool-btn" id="importBtn">⬆ 匯入 JSON</button>
+            <button class="tool-btn" id="exportBtn">⬇ 匯出 HTML</button>
+          </div>
+          <input type="file" id="importFile" accept=".json,application/json" hidden aria-label="選擇要匯入的 JSON 檔案" />
         </div>
       </section>
 
@@ -631,24 +677,58 @@
         <pre id="rulesText">{
   "rules": {
     "todos": {
-      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
-      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
     },
     "lists": {
-      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
-      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
     },
     "center": {
-      ".read": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'",
-      ".write": "auth != null &amp;&amp; auth.token.email == 'wuwenhsiung@gmail.com'"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
     }
   }
 }</pre>
         <button class="tool-btn" data-copy-rules="rulesText">複製規則</button>
         <p class="note"><strong>之後加家人帳號，要改兩個地方，少一邊就會被擋：</strong>(1) 這份 index.html 裡搜尋 <strong>ALLOWED_EMAILS</strong>，在名單加一行家人信箱，重新上傳到 GitHub（或請 Muse 改）；(2) 上面規則三個節點的信箱條件都改成 <strong>(auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == '家人信箱')</strong>，再發布。活動中心版如果也要讓家人用，同樣要把家人信箱加進去。</p>
         <p class="note"><strong>安全提醒：</strong>換好規則後，只有名單內的 Google 帳號能讀寫資料，知道網址也進不去。網頁程式裡的 Firebase apiKey 本來就要公開放，它只是專案的門牌號碼、不是密碼；GitHub 若寄「金鑰外洩」警告，可以選 False positive 關掉。清單裡仍不要放密碼、證件號碼等敏感資料。</p>
+        <p class="note"><strong>匯入待辦資料：</strong>登入後點頁首「⬆ 匯入 JSON」，選擇 JSON 檔案。格式是陣列，每筆一件事，欄位都可以缺（缺的用預設值），只有 title 是必要的；createdAt / completedAt 可以是毫秒時間戳或 ISO 時間字串。匯入前會先跳確認，可選「補上新的」（標題和建立時間都相同的會自動跳過，避免重複）或「整份覆蓋」（清空目前清單再匯入，請小心）。檔案裡有還不存在的標籤時，會自動建立。</p>
+        <pre>[
+  {
+    "title": "衛生局-食藥科（文具.發票）",
+    "tag": "工作",
+    "due": "2026-12-31",
+    "important": false,
+    "done": false,
+    "createdAt": 1798627062000,
+    "completedAt": null,
+    "assignee": "",
+    "notes": ""
+  }
+]</pre>
       </details>
     </main>
+
+    <div class="modal-overlay" id="importModal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+        <h2 id="importModalTitle">匯入待辦事項</h2>
+        <p id="importSummary"></p>
+        <p class="dim" id="importFileName"></p>
+        <div class="import-preview" id="importPreview"></div>
+        <p>要怎麼匯入？</p>
+        <div class="modal-actions" id="importActions">
+          <button type="button" class="primary-btn" id="importAppendBtn">補上新的（附加到目前清單）</button>
+          <button type="button" class="danger-btn" id="importOverwriteBtn">整份覆蓋（清空目前清單再匯入）</button>
+          <button type="button" class="secondary-btn" id="importCancelBtn">取消</button>
+        </div>
+        <div class="overwrite-warn" id="importOverwriteWarn" hidden></div>
+        <div class="modal-actions" id="importOverwriteActions" hidden>
+          <button type="button" class="danger-solid-btn" id="importOverwriteConfirmBtn">確定覆蓋，清空目前清單</button>
+          <button type="button" class="secondary-btn" id="importOverwriteBackBtn">返回，不覆蓋</button>
+        </div>
+      </div>
+    </div>
 
     <div class="toast" id="toast" role="status"></div>
 
@@ -671,7 +751,8 @@
          之後加家人：在下面加一行信箱，重新上傳 index.html；
          同時 Firebase 資料庫規則的信箱條件也要加上家人信箱，兩邊都要改。 */
       var ALLOWED_EMAILS = [
-        "wuwenhsiung@gmail.com"
+        "wuwenhsiung@gmail.com",
+        "jeans0210@gmail.com"
       ];
 
       /* 標籤只用彩虹七色：紅、橙、黃、綠、藍、靛、紫；未分類用灰色。 */
@@ -839,16 +920,16 @@
         "{",
         '  "rules": {',
         '    "todos": {',
-        "      \".read\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\",",
-        "      \".write\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\"",
+        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\",",
+        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\"",
         "    },",
         '    "lists": {',
-        "      \".read\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\",",
-        "      \".write\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\"",
+        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\",",
+        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\"",
         "    },",
         '    "center": {',
-        "      \".read\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\",",
-        "      \".write\": \"auth != null && auth.token.email == 'wuwenhsiung@gmail.com'\"",
+        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\",",
+        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\"",
         "    }",
         "  }",
         "}"
@@ -969,6 +1050,8 @@
         statusEl.textContent = "連線中…";
         var area = $("listArea");
         if (area) area.innerHTML = "";
+        var modal = $("importModal");
+        if (modal) modal.hidden = true;
       }
       /* 只有登入且信箱在名單內，才開始載入 todos / lists 資料。 */
       function attachDataListeners() {
@@ -1991,6 +2074,333 @@
       setupVoice($("voiceAdd"), $("newTitle"), $("voiceAddStatus"),
         "聽到了，請檢查文字，沒問題就點「新增」。", "用說的新增");
 
+      /* ---------- 匯入 JSON 待辦 ----------
+         格式：JSON 陣列，每筆 {title, tag, due, important, done,
+         createdAt, completedAt, assignee, notes}，欄位可缺（給預設值），
+         只有 title 必要。createdAt / completedAt 接受毫秒時間戳或 ISO 字串。
+         匯入前跳確認：補上新的（附加，標題+建立時間相同者跳過）／
+         整份覆蓋（清空現有再匯入，需二次確認）／取消。
+         不存在的標籤自動建立到 lists（預設色）。 */
+      var pendingImport = null;   // { fileName, items, invalidCount }
+      var importBusy = false;
+
+      function importText(value) {
+        if (value == null) return "";
+        if (typeof value === "string") return value.trim();
+        if (typeof value === "number" || typeof value === "boolean") return String(value);
+        return "";
+      }
+      function importBool(value) {
+        return value === true || value === 1 || value === "true" || value === "1";
+      }
+      /* 毫秒時間戳或 ISO 字串 -> 毫秒；無法解析回傳 null。 */
+      function parseImportTime(value) {
+        if (value == null || value === "") return null;
+        if (typeof value === "number") {
+          if (!isFinite(value) || value <= 0) return null;
+          /* 秒級時間戳（約 10 位數）自動換算成毫秒。 */
+          return value < 100000000000 ? Math.round(value * 1000) : Math.round(value);
+        }
+        if (typeof value === "string") {
+          var trimmed = value.trim();
+          if (/^\d+$/.test(trimmed)) return parseImportTime(Number(trimmed));
+          var parsed = Date.parse(trimmed);
+          return isNaN(parsed) ? null : parsed;
+        }
+        return null;
+      }
+      function parseImportDue(value) {
+        var text = importText(value);
+        if (!text) return "";
+        var match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!match) return "";
+        var y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
+        var date = new Date(y, m - 1, d);
+        if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return "";
+        return match[1] + "-" + match[2] + "-" + match[3];
+      }
+      /* 把一筆原始資料整理成資料庫格式；沒有標題回傳 null。 */
+      function normalizeImportItem(raw, index, now) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+        var title = importText(raw.title);
+        if (!title) return null;
+        var createdAt = parseImportTime(raw.createdAt);
+        if (createdAt == null) createdAt = now + index;
+        var done = importBool(raw.done);
+        var completedAt = parseImportTime(raw.completedAt);
+        if (done && completedAt == null) completedAt = createdAt;
+        if (!done) completedAt = null;
+        var priority = importText(raw.priority);
+        if (priority !== "high" && priority !== "normal" && priority !== "low") {
+          priority = importBool(raw.important) ? "high" : "normal";
+        }
+        var tag = importText(raw.tag) || UNCATEGORIZED;
+        var sortOrder = typeof raw.sortOrder === "number" && isFinite(raw.sortOrder)
+          ? raw.sortOrder : createdAt;
+        var item = {
+          title: title,
+          notes: importText(raw.notes),
+          tag: tag,
+          due: parseImportDue(raw.due),
+          priority: priority,
+          important: priority === "high",
+          assignee: importText(raw.assignee),
+          done: done,
+          sortOrder: sortOrder,
+          createdAt: createdAt,
+          completedAt: completedAt
+        };
+        var completedBy = importText(raw.completedBy);
+        if (done && completedBy) item.completedBy = completedBy;
+        return item;
+      }
+      /* 接受陣列本身，也寬容 {todos:[...]} / {items:[...]} / 物件對照表。 */
+      function extractImportArray(parsed) {
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && typeof parsed === "object") {
+          if (Array.isArray(parsed.todos)) return parsed.todos;
+          if (Array.isArray(parsed.items)) return parsed.items;
+          var values = Object.keys(parsed).map(function (k) { return parsed[k]; })
+            .filter(function (v) { return v && typeof v === "object" && !Array.isArray(v); });
+          if (values.length) return values;
+        }
+        return null;
+      }
+      function setImportBusy(busy) {
+        importBusy = busy;
+        ["importAppendBtn", "importOverwriteBtn", "importCancelBtn",
+         "importOverwriteConfirmBtn", "importOverwriteBackBtn"].forEach(function (id) {
+          var btn = $(id);
+          if (btn) btn.disabled = busy;
+        });
+        $("importAppendBtn").textContent = busy ? "匯入中…" : "補上新的（附加到目前清單）";
+        $("importOverwriteConfirmBtn").textContent = busy ? "匯入中…" : "確定覆蓋，清空目前清單";
+      }
+      function closeImportModal() {
+        if (importBusy) return;
+        pendingImport = null;
+        $("importModal").hidden = true;
+        $("importOverwriteWarn").hidden = true;
+        $("importOverwriteActions").hidden = true;
+        $("importActions").hidden = false;
+        var btn = $("importBtn");
+        if (btn) btn.focus();
+      }
+      function openImportModal(fileName, items, invalidCount) {
+        pendingImport = { fileName: fileName, items: items, invalidCount: invalidCount };
+        var currentCount = Object.keys(state.todos).length;
+        $("importSummary").textContent = "檔案裡有 " + items.length + " 筆可匯入的待辦" +
+          (invalidCount > 0 ? "（另有 " + invalidCount + " 筆沒有標題，會略過）" : "") +
+          "。目前清單有 " + currentCount + " 筆。";
+        $("importFileName").textContent = "檔案：" + fileName;
+        var previewItems = items.slice(0, 5);
+        var html = "<ul>" + previewItems.map(function (t) {
+          return "<li>" + esc(t.title) +
+            (t.tag && t.tag !== UNCATEGORIZED ? "（標籤：" + esc(t.tag) + "）" : "") +
+            (t.due ? "（到期：" + esc(t.due) + "）" : "") +
+            (t.done ? "（已完成）" : "") + "</li>";
+        }).join("") + "</ul>";
+        if (items.length > previewItems.length) {
+          html += '<p class="more" style="margin:6px 0 0">…還有 ' + (items.length - previewItems.length) + " 筆</p>";
+        }
+        $("importPreview").innerHTML = html;
+        $("importOverwriteWarn").hidden = true;
+        $("importOverwriteActions").hidden = true;
+        $("importActions").hidden = false;
+        setImportBusy(false);
+        $("importModal").hidden = false;
+        $("importAppendBtn").focus();
+      }
+      function handleImportFile(file) {
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          toast("檔案太大了（超過 5 MB），請確認選的是待辦 JSON 檔案。", true);
+          return;
+        }
+        var reader = new FileReader();
+        reader.onerror = function () { toast("讀不到這個檔案，請再選一次。", true); };
+        reader.onload = function () {
+          var parsed;
+          try {
+            parsed = JSON.parse(String(reader.result || ""));
+          } catch (e) {
+            toast("這個檔案不是正確的 JSON，請確認格式後再匯入。", true);
+            return;
+          }
+          var rows = extractImportArray(parsed);
+          if (!rows) {
+            toast("格式不對：需要 JSON 陣列，每筆包含 title。", true);
+            return;
+          }
+          if (rows.length === 0) {
+            toast("檔案裡沒有待辦資料。", true);
+            return;
+          }
+          var now = Date.now();
+          var items = [], invalidCount = 0;
+          rows.forEach(function (raw, index) {
+            var item = normalizeImportItem(raw, index, now);
+            if (item) items.push(item);
+            else invalidCount++;
+          });
+          if (items.length === 0) {
+            toast("沒有可匯入的待辦：每筆都需要 title（標題）。", true);
+            return;
+          }
+          openImportModal(file.name || "JSON 檔案", items, invalidCount);
+        };
+        reader.readAsText(file);
+      }
+      /* 匯入的標籤若不存在，自動建立到 lists（預設色輪流分配）。
+         標籤建立失敗不擋待辦匯入，回傳警告訊息。 */
+      function ensureImportTags(items) {
+        var wanted = {};
+        items.forEach(function (t) {
+          if (t.tag && t.tag !== UNCATEGORIZED) wanted[t.tag] = true;
+        });
+        var existing = {};
+        effectiveLists().forEach(function (l) { existing[l.name] = true; });
+        var missing = Object.keys(wanted).filter(function (name) { return !existing[name]; });
+        if (missing.length === 0 || !db || !listsRef) {
+          return Promise.resolve({ created: 0, warning: "" });
+        }
+        var updates = {};
+        var order = effectiveLists().reduce(function (m, l) { return Math.max(m, l.sortOrder); }, -1);
+        if (!state.lists) {
+          /* 標籤資料還沒載入/建立過：連預設標籤一起建立，避免蓋掉它們。 */
+          updates["lists/seeded"] = true;
+          DEFAULT_LISTS.forEach(function (l) {
+            updates["lists/items/" + listsRef.child("items").push().key] =
+              { name: l.name, color: l.color, sortOrder: l.sortOrder };
+          });
+          order = Math.max(order, DEFAULT_LISTS.length - 1);
+        }
+        var colorBase = effectiveLists().length;
+        missing.forEach(function (name, i) {
+          order++;
+          updates["lists/items/" + listsRef.child("items").push().key] = {
+            name: name,
+            color: RAINBOW[(colorBase + i) % RAINBOW.length].color,
+            sortOrder: order
+          };
+        });
+        return db.ref().update(updates).then(function () {
+          return { created: missing.length, warning: "" };
+        }).catch(function (err) {
+          return { created: 0, warning: "標籤自動建立失敗（" + ((err && err.message) || "") + "），事項仍會匯入。" };
+        });
+      }
+      function writeImportedTodos(items, mode) {
+        if (mode === "overwrite") {
+          var all = {};
+          items.forEach(function (item) { all[todosRef.push().key] = item; });
+          return todosRef.set(all);
+        }
+        /* 附加：分批寫入，避免一次更新太大。 */
+        var chain = Promise.resolve();
+        for (var start = 0; start < items.length; start += 200) {
+          (function (chunk) {
+            chain = chain.then(function () {
+              var updates = {};
+              chunk.forEach(function (item) { updates["todos/" + todosRef.push().key] = item; });
+              return db.ref().update(updates);
+            });
+          })(items.slice(start, start + 200));
+        }
+        return chain;
+      }
+      function doImport(mode) {
+        if (!pendingImport || importBusy) return;
+        if (!state.authorized || !todosRef || !db) {
+          toast("尚未登入或連上資料庫，無法匯入。", true);
+          return;
+        }
+        var items = pendingImport.items;
+        var skipped = 0;
+        if (mode === "append") {
+          /* 避免重複：標題 + 建立時間與現有（或檔案內先前）相同者跳過。 */
+          var seen = {};
+          Object.keys(state.todos).forEach(function (id) {
+            var t = state.todos[id] || {};
+            seen[String(t.title || "").trim() + "|" + (t.createdAt || 0)] = true;
+          });
+          items = items.filter(function (item) {
+            var key = item.title + "|" + item.createdAt;
+            if (seen[key]) { skipped++; return false; }
+            seen[key] = true;
+            return true;
+          });
+          if (items.length === 0) {
+            closeImportModal();
+            toast("沒有新增：" + skipped + " 筆都和目前清單重複，已跳過。");
+            return;
+          }
+        }
+        setImportBusy(true);
+        ensureImportTags(items).then(function (tagResult) {
+          return writeImportedTodos(items, mode).then(function () { return tagResult; });
+        }).then(function (tagResult) {
+          setImportBusy(false);
+          closeImportModal();
+          /* 匯入後切回全部清單，馬上看得到結果。 */
+          state.filter = "all";
+          state.tagFilter = null;
+          state.query = "";
+          state.showDone = true;
+          state.editingId = null;
+          var search = $("search");
+          if (search) search.value = "";
+          render();
+          var msg = "匯入完成：成功 " + items.length + " 筆";
+          if (skipped > 0) msg += "，跳過重複 " + skipped + " 筆";
+          if (tagResult.created > 0) msg += "，新建標籤 " + tagResult.created + " 個";
+          toast(msg + "。", !!tagResult.warning);
+          if (tagResult.warning) toast(tagResult.warning, true);
+        }).catch(function (err) {
+          setImportBusy(false);
+          var message = (err && err.message) || "";
+          if (/permission/i.test(message)) showDbError(message, "permission");
+          else toast("匯入失敗：" + message, true);
+        });
+      }
+      $("importBtn").addEventListener("click", function () {
+        if (!state.authorized) { toast("請先登入再匯入。", true); return; }
+        if (!state.loaded) { toast("清單還在載入中，請稍等一下再匯入。", true); return; }
+        if (state.editingId) { toast("請先儲存或取消正在編輯的事項，再匯入。", true); return; }
+        $("importFile").click();
+      });
+      $("importFile").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        this.value = "";   /* 清掉選擇，同一檔案可再選一次 */
+        handleImportFile(file);
+      });
+      $("importAppendBtn").addEventListener("click", function () { doImport("append"); });
+      $("importOverwriteBtn").addEventListener("click", function () {
+        if (!pendingImport || importBusy) return;
+        var currentCount = Object.keys(state.todos).length;
+        $("importOverwriteWarn").textContent = "整份覆蓋會先清空目前清單的 " + currentCount +
+          " 筆，再匯入檔案裡的 " + pendingImport.items.length + " 筆。清空後無法復原，確定要覆蓋嗎？";
+        $("importActions").hidden = true;
+        $("importOverwriteWarn").hidden = false;
+        $("importOverwriteActions").hidden = false;
+        $("importOverwriteConfirmBtn").focus();
+      });
+      $("importOverwriteConfirmBtn").addEventListener("click", function () { doImport("overwrite"); });
+      $("importOverwriteBackBtn").addEventListener("click", function () {
+        if (importBusy) return;
+        $("importOverwriteWarn").hidden = true;
+        $("importOverwriteActions").hidden = true;
+        $("importActions").hidden = false;
+        $("importAppendBtn").focus();
+      });
+      $("importCancelBtn").addEventListener("click", closeImportModal);
+      $("importModal").addEventListener("click", function (e) {
+        if (e.target === this) closeImportModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !$("importModal").hidden) closeImportModal();
+      });
+
       /* ---------- 匯出單一 HTML / 複製規則 ---------- */
       function exportHtml() {
         var clone = document.documentElement.cloneNode(true);
@@ -2042,6 +2452,25 @@
         clone.querySelector("body").classList.remove("elder");
         var toastEl = clone.querySelector("#toast");
         if (toastEl) { toastEl.className = "toast"; toastEl.textContent = ""; }
+        /* 匯入視窗與預覽不進匯出檔，避免把清單內容帶出去。 */
+        var importModal = clone.querySelector("#importModal");
+        if (importModal) importModal.hidden = true;
+        setText("#importSummary", "");
+        setText("#importFileName", "");
+        setHtml("#importPreview", "");
+        setText("#importOverwriteWarn", "");
+        var importWarn = clone.querySelector("#importOverwriteWarn");
+        if (importWarn) importWarn.hidden = true;
+        var importOverwriteActions = clone.querySelector("#importOverwriteActions");
+        if (importOverwriteActions) importOverwriteActions.hidden = true;
+        var importActions = clone.querySelector("#importActions");
+        if (importActions) importActions.hidden = false;
+        Array.prototype.forEach.call(
+          clone.querySelectorAll("#importAppendBtn, #importOverwriteBtn, #importCancelBtn, #importOverwriteConfirmBtn, #importOverwriteBackBtn"),
+          function (el) { el.disabled = false; el.removeAttribute("disabled"); }
+        );
+        setText("#importAppendBtn", "補上新的（附加到目前清單）");
+        setText("#importOverwriteConfirmBtn", "確定覆蓋，清空目前清單");
         var html = "<!doctype html>\n" + clone.outerHTML;
         var blob = new Blob([html], { type: "text/html;charset=utf-8" });
         var a = document.createElement("a");
