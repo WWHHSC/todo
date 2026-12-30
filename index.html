@@ -507,12 +507,12 @@
             <pre id="rulesTextAuth">{
   "rules": {
     "todos": {
-      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
-      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')"
     },
     "lists": {
-      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
-      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')"
     },
     "center": {
       ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
@@ -521,7 +521,7 @@
   }
 }</pre>
             <button type="button" class="tool-btn" data-copy-rules="rulesTextAuth">複製規則</button>
-            <p class="note">規則裡的 <strong>center</strong> 是活動中心版共用同一個 Firebase 專案的節點，一起保護才不會被擋掉；沒在用活動中心版可以刪掉那一段。之後加家人信箱，要改兩個地方：這份 index.html 的 <strong>ALLOWED_EMAILS</strong> 名單加一行，上面規則的信箱條件也要加上家人信箱，少一邊就會被擋。</p>
+            <p class="note">規則裡的 <strong>center</strong> 是活動中心版共用同一個 Firebase 專案的節點，一起保護才不會被擋掉；沒在用活動中心版可以刪掉那一段。之後加家人信箱，要改兩個地方：這份 index.html 的 <strong>ALLOWED_EMAILS</strong> 名單加一行，上面規則 <strong>todos</strong>／<strong>lists</strong> 節點的信箱條件也要加上家人信箱，少一邊就會被擋（<strong>center</strong> 節點只有活動中心版也要讓他用時才加）。</p>
             <button type="button" class="tool-btn" id="exportBtnAuth">⬇ 匯出 HTML（上傳 GitHub 用）</button>
           </details>
         </div>
@@ -681,12 +681,12 @@
         <pre id="rulesText">{
   "rules": {
     "todos": {
-      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
-      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')"
     },
     "lists": {
-      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
-      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')"
+      ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')",
+      ".write": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')"
     },
     "center": {
       ".read": "auth != null &amp;&amp; (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')",
@@ -695,7 +695,7 @@
   }
 }</pre>
         <button class="tool-btn" data-copy-rules="rulesText">複製規則</button>
-        <p class="note"><strong>之後加家人帳號，要改兩個地方，少一邊就會被擋：</strong>(1) 這份 index.html 裡搜尋 <strong>ALLOWED_EMAILS</strong>，在名單加一行家人信箱，重新上傳到 GitHub（或請 Muse 改）；(2) 上面規則三個節點的信箱條件都改成 <strong>(auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == '家人信箱')</strong>，再發布。活動中心版如果也要讓家人用，同樣要把家人信箱加進去。</p>
+        <p class="note"><strong>之後加家人帳號，要改兩個地方，少一邊就會被擋：</strong>(1) 這份 index.html 裡搜尋 <strong>ALLOWED_EMAILS</strong>，在名單加一行家人信箱，重新上傳到 GitHub（或請 Muse 改）；(2) 上面規則 <strong>todos</strong>／<strong>lists</strong> 節點的信箱條件加上 <strong>|| auth.token.email == '家人信箱'</strong>，再發布。活動中心版如果也要讓家人用，才把家人信箱也加進 <strong>center</strong> 節點。</p>
         <p class="note"><strong>安全提醒：</strong>換好規則後，只有名單內的 Google 帳號能讀寫資料，知道網址也進不去。網頁程式裡的 Firebase apiKey 本來就要公開放，它只是專案的門牌號碼、不是密碼；GitHub 若寄「金鑰外洩」警告，可以選 False positive 關掉。清單裡仍不要放密碼、證件號碼等敏感資料。</p>
         <p class="note"><strong>匯入待辦資料：</strong>登入後點頁首「⬆ 匯入 JSON」，選擇 JSON 檔案。格式是陣列，每筆一件事，欄位都可以缺（缺的用預設值），只有 title 是必要的；createdAt / completedAt 可以是毫秒時間戳或 ISO 時間字串。匯入前會先跳確認，可選「補上新的」（標題和建立時間都相同的會自動跳過，避免重複）或「整份覆蓋」（清空目前清單再匯入，請小心）。檔案裡有還不存在的標籤時，會自動建立。</p>
         <pre>[
@@ -756,7 +756,8 @@
          同時 Firebase 資料庫規則的信箱條件也要加上家人信箱，兩邊都要改。 */
       var ALLOWED_EMAILS = [
         "wuwenhsiung@gmail.com",
-        "jeans0210@gmail.com"
+        "jeans0210@gmail.com",
+        "liwen00685050@gmail.com"
       ];
 
       /* 標籤只用彩虹七色：紅、橙、黃、綠、藍、靛、紫；未分類用灰色。 */
@@ -924,12 +925,12 @@
         "{",
         '  "rules": {',
         '    "todos": {',
-        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\",",
-        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\"",
+        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')\",",
+        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')\"",
         "    },",
         '    "lists": {',
-        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\",",
-        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\"",
+        "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')\",",
+        "      \".write\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com' || auth.token.email == 'liwen00685050@gmail.com')\"",
         "    },",
         '    "center": {',
         "      \".read\": \"auth != null && (auth.token.email == 'wuwenhsiung@gmail.com' || auth.token.email == 'jeans0210@gmail.com')\",",
