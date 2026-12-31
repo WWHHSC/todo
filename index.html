@@ -147,6 +147,13 @@
         border-radius: 999px; padding: 6px 14px; font-size: 0.9rem;
       }
       .tool-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+      .notify-row { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 320px; }
+      .notify-btn { font-weight: 700; }
+      .notify-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+      .notify-btn:disabled { opacity: .85; cursor: default; }
+      .notify-hint { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--dim); text-align: right; }
+      body.elder .notify-btn { font-size: 1.15rem; padding: 10px 20px; }
+      body.elder .notify-hint { font-size: 1rem; }
 
       /* 匯入確認視窗 */
       .modal-overlay {
@@ -564,6 +571,10 @@
             </div>
             <span id="progressText">0%</span>
           </div>
+          <div class="notify-row">
+            <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false">🔔 開啟通知</button>
+            <p class="notify-hint" id="notifyHint" role="status">網頁開著時，家人新增待辦會跳通知。iPhone 需先把網頁加入主畫面。</p>
+          </div>
           <div class="tool-row">
             <button class="tool-btn" id="importBtn">⬆ 匯入 JSON</button>
             <button class="tool-btn" id="exportBtn">⬇ 匯出 HTML</button>
@@ -720,7 +731,7 @@
     </main>
 
     <!-- 版本資訊：之後每次修改頁面，請同步更新版本號（遞增）與修改日期時間（含時分秒） -->
-    <footer class="version-footer">版本 v1.1｜2026-12-31 12:26:29 修改</footer>
+    <footer class="version-footer">版本 v1.2｜2026-12-31 12:40:00 修改</footer>
 
     <div class="modal-overlay" id="importModal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
@@ -829,6 +840,11 @@
         authorized: false     // 登入信箱是否在允許名單內
       };
 
+      /* 瀏覽器通知：knownIds 為 null 表示尚未首次載入（既有事項不通知）；
+         ownIds 記錄自己在這個頁面新增/匯入的 key，自己新增不通知自己。 */
+      var notifyKnownIds = null;
+      var notifyOwnIds = {};
+
       var $ = function (id) { return document.getElementById(id); };
       var bannerEl = $("errorBanner"), dotEl = $("dot"), statusEl = $("statusText");
 
@@ -924,6 +940,118 @@
         if (!task.tag || task.tag === UNCATEGORIZED) return "";
         var list = listByName(task.tag);
         return list ? list.id : "tag:" + task.tag;
+      }
+
+      /* ---------- 瀏覽器通知（Notification API） ---------- */
+      function notifySupported() { return "Notification" in window; }
+      function updateNotifyUI() {
+        var btn = $("notifyBtn"), hint = $("notifyHint");
+        if (!btn || !hint) return;
+        if (!notifySupported()) {
+          btn.textContent = "🔔 開啟通知";
+          btn.disabled = false;
+          btn.setAttribute("aria-pressed", "false");
+          hint.textContent = "這個瀏覽器不支援通知。iPhone 請先把網頁「加入主畫面」（iOS 16.4 以上），再從主畫面打開開啟通知。";
+          return;
+        }
+        if (Notification.permission === "granted") {
+          btn.textContent = "🔔 通知已開啟";
+          btn.disabled = true;
+          btn.setAttribute("aria-pressed", "true");
+          hint.textContent = "網頁開著時，家人新增待辦會跳通知；關掉網頁就收不到。";
+        } else if (Notification.permission === "denied") {
+          btn.textContent = "🔔 通知已被封鎖";
+          btn.disabled = false;
+          btn.setAttribute("aria-pressed", "false");
+          hint.textContent = "通知權限被拒絕了。請到瀏覽器（或 iPhone 主畫面 App）的網站設定裡，把「通知」改成允許，再重新整理。";
+        } else {
+          btn.textContent = "🔔 開啟通知";
+          btn.disabled = false;
+          btn.setAttribute("aria-pressed", "false");
+          hint.textContent = "網頁開著時，家人新增待辦會跳通知。iPhone 需先把網頁加入主畫面。";
+        }
+      }
+      function requestNotifyPermission() {
+        if (!notifySupported()) {
+          updateNotifyUI();
+          toast("這個瀏覽器不支援通知，iPhone 請先加入主畫面再試。", true);
+          return;
+        }
+        if (Notification.permission === "denied") {
+          updateNotifyUI();
+          toast("通知已被封鎖，請到瀏覽器網站設定改成允許。", true);
+          return;
+        }
+        try {
+          var done = function () {
+            updateNotifyUI();
+            if (Notification.permission === "granted") toast("通知已開啟，家人新增待辦時會提醒你。");
+            else if (Notification.permission === "denied") toast("通知權限被拒絕，可到瀏覽器設定改成允許。", true);
+          };
+          var result = Notification.requestPermission(done);
+          if (result && typeof result.then === "function") result.then(done).catch(function () { updateNotifyUI(); });
+        } catch (e) {
+          updateNotifyUI();
+          toast("無法開啟通知，請確認瀏覽器支援；iPhone 需先加入主畫面。", true);
+        }
+      }
+      function showTodoNotification(items) {
+        if (!notifySupported() || Notification.permission !== "granted" || !items.length) return;
+        var title, body;
+        if (items.length === 1) {
+          title = "新待辦";
+          body = items[0].title + (items[0].tag ? "（標籤：" + items[0].tag + "）" : "");
+        } else {
+          title = "新待辦（" + items.length + " 件）";
+          body = items.slice(0, 3).map(function (it) {
+            return it.title + (it.tag ? "（" + it.tag + "）" : "");
+          }).join("、") + (items.length > 3 ? "…" : "");
+        }
+        var options = { body: body, tag: "todo-new-" + items[0].id };
+        function fallbackToast() { toast("新待辦：" + body); }
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && reg.showNotification) {
+                reg.showNotification(title, options).catch(fallbackToast);
+              } else {
+                try { bindNotificationClick(new Notification(title, options)); }
+                catch (e) { fallbackToast(); }
+              }
+            }).catch(function () {
+              try { bindNotificationClick(new Notification(title, options)); }
+              catch (e) { fallbackToast(); }
+            });
+          } else {
+            bindNotificationClick(new Notification(title, options));
+          }
+        } catch (e) { fallbackToast(); }
+      }
+      function bindNotificationClick(n) {
+        if (!n) return;
+        n.onclick = function () {
+          try { window.focus(); } catch (e) {}
+          n.close();
+        };
+      }
+      /* 比對同步前後的新 key：首次載入只記錄不通知；自己新增/匯入的跳過。 */
+      function detectNewTodos(newTodos) {
+        var ids = Object.keys(newTodos || {});
+        if (notifyKnownIds === null) { notifyKnownIds = ids; return; }
+        var known = {};
+        notifyKnownIds.forEach(function (id) { known[id] = true; });
+        var myEmail = ((state.user && state.user.email) || "").toLowerCase();
+        var fresh = [];
+        ids.forEach(function (id) {
+          if (known[id]) return;
+          if (notifyOwnIds[id]) { delete notifyOwnIds[id]; return; }
+          var item = newTodos[id] || {};
+          if (myEmail && String(item.createdBy || "").toLowerCase() === myEmail) return;
+          if (!item.title) return;
+          fresh.push({ id: id, title: item.title, tag: item.tag || "" });
+        });
+        notifyKnownIds = ids;
+        if (fresh.length) showTodoNotification(fresh);
       }
 
       /* ---------- Firebase ---------- */
@@ -1050,6 +1178,8 @@
         dataAttached = false;
       }
       function resetDataState() {
+        notifyKnownIds = null;
+        notifyOwnIds = {};
         state.todos = {};
         state.lists = null;
         state.loaded = false;
@@ -1083,6 +1213,7 @@
 
         todosRef.on("value", function (snap) {
           state.todos = snap.val() || {};
+          detectNewTodos(state.todos);
           state.loaded = true;
           hideDbError();
           render();
@@ -1130,6 +1261,7 @@
         }
         state.authorized = true;
         setAuthView("app", user);
+        updateNotifyUI();
         attachDataListeners();
         render();
       }
@@ -1540,9 +1672,12 @@
           done: false,
           sortOrder: now,
           createdAt: now,
-          completedAt: null
+          completedAt: null,
+          createdBy: ((state.user && state.user.email) || "").toLowerCase()
         };
-        todosRef.push(item).then(function () {
+        var newRef = todosRef.push();
+        notifyOwnIds[newRef.key] = true;
+        newRef.set(item).then(function () {
           $("newTitle").value = "";
           $("newNotes").value = "";
           $("newDue").value = "";
@@ -1555,6 +1690,8 @@
           render();
         }).catch(writeError);
       }
+      $("notifyBtn").addEventListener("click", requestNotifyPermission);
+      updateNotifyUI();
       $("addBtn").addEventListener("click", addTodo);
       $("newTitle").addEventListener("keydown", function (e) { if (e.key === "Enter") addTodo(); });
       $("newTitle").addEventListener("input", function () { $("addError").hidden = true; });
@@ -2302,7 +2439,7 @@
       function writeImportedTodos(items, mode) {
         if (mode === "overwrite") {
           var all = {};
-          items.forEach(function (item) { all[todosRef.push().key] = item; });
+          items.forEach(function (item) { var k = todosRef.push().key; notifyOwnIds[k] = true; all[k] = item; });
           return todosRef.set(all);
         }
         /* 附加：分批寫入，避免一次更新太大。 */
@@ -2311,7 +2448,7 @@
           (function (chunk) {
             chain = chain.then(function () {
               var updates = {};
-              chunk.forEach(function (item) { updates["todos/" + todosRef.push().key] = item; });
+              chunk.forEach(function (item) { var k = todosRef.push().key; notifyOwnIds[k] = true; updates["todos/" + k] = item; });
               return db.ref().update(updates);
             });
           })(items.slice(start, start + 200));
@@ -2435,6 +2572,9 @@
           if (el) { el.textContent = ""; el.hidden = true; }
         });
         setText("#deniedEmail", "");
+        var notifyBtn = clone.querySelector("#notifyBtn");
+        if (notifyBtn) { notifyBtn.textContent = "🔔 開啟通知"; notifyBtn.disabled = false; notifyBtn.removeAttribute("disabled"); notifyBtn.setAttribute("aria-pressed", "false"); }
+        setText("#notifyHint", "網頁開著時，家人新增待辦會跳通知。iPhone 需先把網頁加入主畫面。");
         setText("#userLabel", "");
         var userBar = clone.querySelector("#userBar"); if (userBar) userBar.hidden = true;
         Array.prototype.forEach.call(clone.querySelectorAll("details"), function (el) { el.removeAttribute("open"); });
