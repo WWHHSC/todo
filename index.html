@@ -325,19 +325,19 @@
       .list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
       .card {
         display: flex; overflow: hidden; border: 2px solid var(--card-border); border-radius: 16px;
-        background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); cursor: pointer;
+        background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08);
       }
-      .card:active { transform: scale(0.995); }
       .card.done { background: var(--done-bg); }
       .strip { width: 14px; flex: none; align-self: stretch; }
       @media (min-width: 640px) { .strip { width: 18px; } }
       .card-inner { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 12px; }
       @media (min-width: 640px) { .card-inner { padding: 16px; } }
       .check {
-        margin-top: 2px; width: 36px; height: 36px; flex: none; border-radius: 50%;
-        border: 2px solid #000; background: var(--surface); color: transparent;
-        display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; padding: 0;
+        margin-top: 2px; width: 44px; height: 44px; flex: none; border-radius: 50%;
+        border: 3px solid #000; background: var(--surface); color: transparent; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 700; padding: 0;
       }
+      .check:active { transform: scale(0.94); }
       .card.done .check { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
       .card-body { flex: 1; min-width: 0; }
       .card-title { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 500; word-break: break-word; }
@@ -441,7 +441,7 @@
       body.elder .card-main { display: flex; }
       body.elder .strip { width: 18px; }
       body.elder .card-inner { padding: 16px; }
-      body.elder .check { width: 56px; height: 56px; font-size: 1.9rem; border-width: 4px; border-color: var(--dim); align-self: center; order: 2; }
+      body.elder .check { width: 64px; height: 64px; font-size: 2.15rem; border-width: 4px; border-color: var(--dim); align-self: center; order: 2; }
       body.elder .card.done .check { border-color: var(--accent); }
       body.elder .card-title { font-size: 1.6rem; font-weight: 700; line-height: 1.35; }
       body.elder .card-notes { font-size: 1.1rem; margin-top: 6px; }
@@ -572,11 +572,11 @@
       <button class="elder-entry" id="elderEntry" aria-label="切換到長輩版（大字）">
         <span>
           <span class="t">長輩版（大字）</span>
-          <span class="s">同一個清單，字放大、點卡片就完成，資料同步</span>
+          <span class="s">同一個清單，字放大、點圈圈就完成，資料同步</span>
         </span>
         <span class="arrow" aria-hidden="true">→</span>
       </button>
-      <p class="elder-hint">做完一件，就點一下那張卡片。再點一次可以復原。要改內容，點卡片下面的「修改這件事」。</p>
+      <p class="elder-hint">做完一件，就點一下卡片上的圈圈。再點一次圈圈可以復原。要改內容，點卡片下面的「修改這件事」。</p>
 
       <section class="add-box" aria-label="新增待辦">
         <label class="add-label" for="newTitle">新增一件事</label>
@@ -661,7 +661,7 @@
         </div>
         <div class="tag-filter-line" id="tagFilterLine"></div>
         <input type="search" class="search" id="search" placeholder="搜尋事項、備註或負責人" autocomplete="off" aria-label="搜尋事項" />
-        <p class="hint-line" id="hintLine" hidden>點一下卡片就能打勾完成，再點一次重新打開；要改內容請點卡片右邊的「編輯」。</p>
+        <p class="hint-line" id="hintLine" hidden>點卡片上的圈圈打勾完成，再點一次圈圈重新打開；要改內容請點卡片右邊的「編輯」。</p>
       </section>
 
       <section class="list-wrap" aria-label="待辦事項">
@@ -1629,8 +1629,7 @@
         }
         var canMove = !t.done && !state.elder && state.sort === "manual" && state.filter === "all" &&
           state.tagFilter === null && !state.query;
-        return '<li class="card' + (t.done ? " done" : "") + '" data-card="' + esc(t.id) + '" title="' +
-          (t.done ? "點卡片重新打開" : "點卡片標記完成") + '">' +
+        return '<li class="card' + (t.done ? " done" : "") + '" data-card="' + esc(t.id) + '">' +
           '<div class="card-main" style="display:flex;flex:1;min-width:0">' +
           '<div class="strip" style="background:' + tagColorOf(t) + '"></div>' +
           '<div class="card-inner">' +
@@ -1645,6 +1644,7 @@
               '<div class="card-meta">' + meta + "</div>" +
             "</div>" +
             '<button type="button" class="check" data-toggle="' + esc(t.id) + '" aria-pressed="' + t.done +
+              '" title="' + (t.done ? "點圈圈重新打開" : "點圈圈標記完成") +
               '" aria-label="' + (t.done ? "重新打開：" : "標記完成：") + esc(t.title) + '">✓</button>' +
             '<div class="card-side">' +
               '<button type="button" class="edit-btn" data-edit="' + esc(t.id) + '" aria-label="編輯：' + esc(t.title) + '">' +
@@ -1983,11 +1983,7 @@
           return;
         }
         if (e.target.closest("[data-edit-form]")) return;
-        var card = e.target.closest("[data-card]");
-        if (card) {
-          if (window.getSelection && window.getSelection().toString()) return;
-          toggleDone(card.getAttribute("data-card"));
-        }
+        if ((btn = e.target.closest("[data-toggle]"))) { toggleDone(btn.getAttribute("data-toggle")); return; }
       });
 
       /* ---------- 語音輸入（說完只填入，不自動送出） ---------- */
