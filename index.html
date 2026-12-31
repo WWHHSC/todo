@@ -573,7 +573,7 @@
           </div>
           <div class="notify-row">
             <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false">🔔 開啟通知</button>
-            <p class="notify-hint" id="notifyHint" role="status">網頁開著時，家人新增待辦會跳通知。iPhone 需先把網頁加入主畫面。</p>
+            <p class="notify-hint" id="notifyHint" role="status">網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。</p>
           </div>
           <div class="tool-row">
             <button class="tool-btn" id="importBtn">⬆ 匯入 JSON</button>
@@ -731,7 +731,7 @@
     </main>
 
     <!-- 版本資訊：之後每次修改頁面，請同步更新版本號（遞增）與修改日期時間（含時分秒） -->
-    <footer class="version-footer">版本 v1.2｜2026-12-31 12:40:00 修改</footer>
+    <footer class="version-footer">版本 v1.3｜2026-12-31 17:22:41 修改</footer>
 
     <div class="modal-overlay" id="importModal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
@@ -840,10 +840,32 @@
         authorized: false     // 登入信箱是否在允許名單內
       };
 
-      /* 瀏覽器通知：knownIds 為 null 表示尚未首次載入（既有事項不通知）；
-         ownIds 記錄自己在這個頁面新增/匯入的 key，自己新增不通知自己。 */
-      var notifyKnownIds = null;
-      var notifyOwnIds = {};
+      /* 瀏覽器通知：notifyPrevTodos 為 null 表示尚未首次載入（既有事項不通知），
+         之後保存上一份快照逐筆比對，新增/修改/完成/取消完成/刪除都通知。
+         notifyOwnOps 記錄自己在這個頁面剛做的操作（id -> [{kind, at}]），
+         自己做的變動不通知自己；每次寫入同時記錄 updatedBy 操作者信箱，
+         同帳號在其他裝置做的修改/完成也靠信箱比對跳過（刪除後無紀錄可比，只靠本頁追蹤）。 */
+      var notifyPrevTodos = null;
+      var notifyOwnOps = {};
+      function myEmail() { return ((state.user && state.user.email) || "").toLowerCase(); }
+      function markOwnOp(id, kind) {
+        if (!id) return;
+        (notifyOwnOps[id] = notifyOwnOps[id] || []).push({ kind: kind, at: Date.now() });
+      }
+      /* 比對到自己剛做的操作就消耗掉那筆紀錄：家人緊接著改同一件仍會通知。
+         10 秒還沒比對到的紀錄視為過期清掉，避免之後誤擋家人的變動。 */
+      function isOwnOp(id, kind) {
+        var ops = notifyOwnOps[id];
+        if (!ops || !ops.length) return false;
+        var now = Date.now(), found = false;
+        notifyOwnOps[id] = ops.filter(function (op) {
+          if (now - op.at > 10000) return false;
+          if (!found && (op.kind === kind || op.kind === "any")) { found = true; return false; }
+          return true;
+        });
+        if (!notifyOwnOps[id].length) delete notifyOwnOps[id];
+        return found;
+      }
 
       var $ = function (id) { return document.getElementById(id); };
       var bannerEl = $("errorBanner"), dotEl = $("dot"), statusEl = $("statusText");
@@ -958,7 +980,7 @@
           btn.textContent = "🔔 通知已開啟";
           btn.disabled = true;
           btn.setAttribute("aria-pressed", "true");
-          hint.textContent = "網頁開著時，家人新增待辦會跳通知；關掉網頁就收不到。";
+          hint.textContent = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知；關掉網頁就收不到。";
         } else if (Notification.permission === "denied") {
           btn.textContent = "🔔 通知已被封鎖";
           btn.disabled = false;
@@ -968,7 +990,7 @@
           btn.textContent = "🔔 開啟通知";
           btn.disabled = false;
           btn.setAttribute("aria-pressed", "false");
-          hint.textContent = "網頁開著時，家人新增待辦會跳通知。iPhone 需先把網頁加入主畫面。";
+          hint.textContent = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。";
         }
       }
       function requestNotifyPermission() {
@@ -985,7 +1007,7 @@
         try {
           var done = function () {
             updateNotifyUI();
-            if (Notification.permission === "granted") toast("通知已開啟，家人新增待辦時會提醒你。");
+            if (Notification.permission === "granted") toast("通知已開啟，家人新增、修改、完成或刪除待辦時會提醒你。");
             else if (Notification.permission === "denied") toast("通知權限被拒絕，可到瀏覽器設定改成允許。", true);
           };
           var result = Notification.requestPermission(done);
@@ -995,20 +1017,41 @@
           toast("無法開啟通知，請確認瀏覽器支援；iPhone 需先加入主畫面。", true);
         }
       }
-      function showTodoNotification(items) {
-        if (!notifySupported() || Notification.permission !== "granted" || !items.length) return;
-        var title, body;
+      var NOTIFY_TITLES = {
+        added: "新待辦",
+        modified: "待辦已修改",
+        completed: "待辦已完成",
+        reopened: "待辦已取消完成",
+        deleted: "待辦已刪除"
+      };
+      var NOTIFY_FIELDS = [
+        ["title", "標題"], ["tag", "標籤"], ["due", "到期日"],
+        ["priority", "重要程度"], ["assignee", "負責人"], ["notes", "備註"]
+      ];
+      function showTodoNotifications(events) {
+        if (!notifySupported() || Notification.permission !== "granted" || !events.length) return;
+        /* 同一種變動合併成一則（例如匯入或標籤改名一次動到很多件），不同種類各跳一則。 */
+        var groups = {}, order = [];
+        events.forEach(function (e) {
+          if (!groups[e.kind]) { groups[e.kind] = []; order.push(e.kind); }
+          groups[e.kind].push(e);
+        });
+        order.forEach(function (kind) { showTodoNotification(kind, groups[kind]); });
+      }
+      function showTodoNotification(kind, items) {
+        var title = NOTIFY_TITLES[kind] + (items.length > 1 ? "（" + items.length + " 件）" : "");
+        var body;
         if (items.length === 1) {
-          title = "新待辦";
-          body = items[0].title + (items[0].tag ? "（標籤：" + items[0].tag + "）" : "");
+          var it = items[0];
+          body = it.title + (it.tag ? "（標籤：" + it.tag + "）" : "") +
+            (it.changed && it.changed.length ? "，改了：" + it.changed.join("、") : "");
         } else {
-          title = "新待辦（" + items.length + " 件）";
-          body = items.slice(0, 3).map(function (it) {
-            return it.title + (it.tag ? "（" + it.tag + "）" : "");
+          body = items.slice(0, 3).map(function (item) {
+            return item.title + (item.tag ? "（" + item.tag + "）" : "");
           }).join("、") + (items.length > 3 ? "…" : "");
         }
-        var options = { body: body, tag: "todo-new-" + items[0].id };
-        function fallbackToast() { toast("新待辦：" + body); }
+        var options = { body: body, tag: "todo-" + kind + "-" + items[0].id + "-" + Date.now() };
+        function fallbackToast() { toast(title + "：" + body); }
         try {
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
             navigator.serviceWorker.getRegistration().then(function (reg) {
@@ -1034,24 +1077,65 @@
           n.close();
         };
       }
-      /* 比對同步前後的新 key：首次載入只記錄不通知；自己新增/匯入的跳過。 */
-      function detectNewTodos(newTodos) {
-        var ids = Object.keys(newTodos || {});
-        if (notifyKnownIds === null) { notifyKnownIds = ids; return; }
-        var known = {};
-        notifyKnownIds.forEach(function (id) { known[id] = true; });
-        var myEmail = ((state.user && state.user.email) || "").toLowerCase();
-        var fresh = [];
-        ids.forEach(function (id) {
-          if (known[id]) return;
-          if (notifyOwnIds[id]) { delete notifyOwnIds[id]; return; }
-          var item = newTodos[id] || {};
-          if (myEmail && String(item.createdBy || "").toLowerCase() === myEmail) return;
-          if (!item.title) return;
-          fresh.push({ id: id, title: item.title, tag: item.tag || "" });
+      /* 只留比對需要的欄位；排序（sortOrder）變動不通知，避免上下移動一直跳。 */
+      function notifySnapshot(todos) {
+        var snap = {};
+        Object.keys(todos || {}).forEach(function (id) {
+          var t = todos[id] || {};
+          snap[id] = {
+            title: t.title || "",
+            notes: t.notes || "",
+            tag: t.tag || "",
+            due: t.due || "",
+            priority: t.priority || (t.important ? "high" : "normal"),
+            assignee: t.assignee || "",
+            done: !!t.done,
+            createdBy: String(t.createdBy || "").toLowerCase(),
+            updatedBy: String(t.updatedBy || "").toLowerCase(),
+            updatedAt: t.updatedAt || 0
+          };
         });
-        notifyKnownIds = ids;
-        if (fresh.length) showTodoNotification(fresh);
+        return snap;
+      }
+      /* 比對同步前後快照：首次載入只記錄不通知；自己做的變動跳過，其餘一切變動都通知。 */
+      function detectTodoChanges(newTodos) {
+        var next = notifySnapshot(newTodos);
+        if (notifyPrevTodos === null) { notifyPrevTodos = next; return; }
+        var prev = notifyPrevTodos;
+        notifyPrevTodos = next;
+        var me = myEmail(), events = [];
+        Object.keys(next).forEach(function (id) {
+          var cur = next[id], old = prev[id];
+          if (!old) {
+            if (isOwnOp(id, "added")) return;
+            if (me && (cur.createdBy === me || cur.updatedBy === me)) return;
+            if (cur.title) events.push({ kind: "added", id: id, title: cur.title, tag: cur.tag });
+            return;
+          }
+          var changed = [];
+          NOTIFY_FIELDS.forEach(function (f) {
+            if (old[f[0]] !== cur[f[0]]) changed.push(f[1]);
+          });
+          var kind = null;
+          if (old.done !== cur.done) kind = cur.done ? "completed" : "reopened";
+          else if (changed.length) kind = "modified";
+          if (!kind) return;
+          if (isOwnOp(id, kind)) return;
+          /* 同帳號在其他裝置操作：這次寫入更新了 updatedAt 且操作者是自己，就跳過；
+             updatedAt 沒變代表是舊版寫入，照常通知，不會被舊的 updatedBy 誤擋。 */
+          if (me && cur.updatedBy === me && cur.updatedAt && cur.updatedAt !== old.updatedAt) return;
+          var title = cur.title || old.title;
+          if (!title) return;
+          events.push({ kind: kind, id: id, title: title, tag: cur.tag || old.tag, changed: changed });
+        });
+        Object.keys(prev).forEach(function (id) {
+          if (next[id]) return;
+          if (isOwnOp(id, "deleted")) return;
+          var old = prev[id];
+          if (!old.title) return;
+          events.push({ kind: "deleted", id: id, title: old.title, tag: old.tag });
+        });
+        if (events.length) showTodoNotifications(events);
       }
 
       /* ---------- Firebase ---------- */
@@ -1120,7 +1204,7 @@
           var key = listsRef.child("items").push().key;
           items[key] = { name: l.name, color: l.color, sortOrder: l.sortOrder };
         });
-        listsRef.set({ seeded: true, items: items }).catch(function (err) {
+        listsRef.set({ seeded: true, items: items, updatedBy: myEmail(), updatedAt: Date.now() }).catch(function (err) {
           var msg = (err && err.message) || "";
           if (/permission/i.test(msg)) showListsError(msg);
         });
@@ -1178,8 +1262,8 @@
         dataAttached = false;
       }
       function resetDataState() {
-        notifyKnownIds = null;
-        notifyOwnIds = {};
+        notifyPrevTodos = null;
+        notifyOwnOps = {};
         state.todos = {};
         state.lists = null;
         state.loaded = false;
@@ -1213,7 +1297,7 @@
 
         todosRef.on("value", function (snap) {
           state.todos = snap.val() || {};
-          detectNewTodos(state.todos);
+          detectTodoChanges(state.todos);
           state.loaded = true;
           hideDbError();
           render();
@@ -1453,7 +1537,7 @@
         if (!listsRef) { toast("尚未連上資料庫", true); return; }
         var maxOrder = effectiveLists().reduce(function (m, l) { return Math.max(m, l.sortOrder); }, -1);
         var ref = listsRef.child("items").push();
-        ref.set({ name: name, color: state.newTagColor, sortOrder: maxOrder + 1 }).then(function () {
+        ref.set({ name: name, color: state.newTagColor, sortOrder: maxOrder + 1, createdBy: myEmail(), updatedBy: myEmail(), updatedAt: Date.now() }).then(function () {
           $("newTagName").value = "";
           state.showNewTag = false;
           state.newTagId = ref.key;
@@ -1586,9 +1670,16 @@
         var updates = {};
         updates["lists/items/" + id + "/name"] = name;
         updates["lists/items/" + id + "/color"] = state.editTagColor;
+        updates["lists/items/" + id + "/updatedBy"] = myEmail();
+        updates["lists/items/" + id + "/updatedAt"] = Date.now();
         if (list.name !== name) {
           Object.keys(state.todos).forEach(function (tid) {
-            if ((state.todos[tid] || {}).tag === list.name) updates["todos/" + tid + "/tag"] = name;
+            if ((state.todos[tid] || {}).tag === list.name) {
+              markOwnOp(tid, "modified");
+              updates["todos/" + tid + "/tag"] = name;
+              updates["todos/" + tid + "/updatedBy"] = myEmail();
+              updates["todos/" + tid + "/updatedAt"] = Date.now();
+            }
           });
         }
         db.ref().update(updates).then(function () {
@@ -1603,7 +1694,12 @@
         var updates = {};
         updates["lists/items/" + id] = null;
         Object.keys(state.todos).forEach(function (tid) {
-          if ((state.todos[tid] || {}).tag === list.name) updates["todos/" + tid + "/tag"] = UNCATEGORIZED;
+          if ((state.todos[tid] || {}).tag === list.name) {
+            markOwnOp(tid, "modified");
+            updates["todos/" + tid + "/tag"] = UNCATEGORIZED;
+            updates["todos/" + tid + "/updatedBy"] = myEmail();
+            updates["todos/" + tid + "/updatedAt"] = Date.now();
+          }
         });
         db.ref().update(updates).then(function () {
           state.confirmDeleteTagId = null;
@@ -1673,10 +1769,12 @@
           sortOrder: now,
           createdAt: now,
           completedAt: null,
-          createdBy: ((state.user && state.user.email) || "").toLowerCase()
+          createdBy: myEmail(),
+          updatedBy: myEmail(),
+          updatedAt: now
         };
         var newRef = todosRef.push();
-        notifyOwnIds[newRef.key] = true;
+        markOwnOp(newRef.key, "added");
         newRef.set(item).then(function () {
           $("newTitle").value = "";
           $("newNotes").value = "";
@@ -2015,9 +2113,13 @@
         var t = state.todos[id];
         if (!t || !todosRef) return;
         var nowDone = !t.done;
+        markOwnOp(id, nowDone ? "completed" : "reopened");
         todosRef.child(id).update({
           done: nowDone,
-          completedAt: nowDone ? Date.now() : null
+          completedAt: nowDone ? Date.now() : null,
+          completedBy: nowDone ? ((state.user && state.user.displayName) || null) : null,
+          updatedBy: myEmail(),
+          updatedAt: Date.now()
         }).then(function () {
           toast(nowDone ? "做完了：" + (t.title || "") : "已復原：" + (t.title || ""));
         }).catch(writeError);
@@ -2035,6 +2137,12 @@
         } else {
           updates["todos/" + id + "/sortOrder"] = other.sortOrder;
           updates["todos/" + other.id + "/sortOrder"] = me.sortOrder;
+        }
+        updates["todos/" + id + "/updatedBy"] = myEmail();
+        updates["todos/" + id + "/updatedAt"] = Date.now();
+        if (updates["todos/" + other.id + "/sortOrder"] != null) {
+          updates["todos/" + other.id + "/updatedBy"] = myEmail();
+          updates["todos/" + other.id + "/updatedAt"] = Date.now();
         }
         db.ref().update(updates).catch(writeError);
       }
@@ -2071,6 +2179,7 @@
           }
           if (!todosRef) return;
           var priority = $("editPriority").value;
+          markOwnOp(id, "modified");
           todosRef.child(id).update({
             title: title,
             notes: $("editNotes").value.trim(),
@@ -2078,7 +2187,9 @@
             due: $("editDue").value || "",
             priority: priority,
             important: priority === "high",
-            assignee: $("editAssignee").value.trim()
+            assignee: $("editAssignee").value.trim(),
+            updatedBy: myEmail(),
+            updatedAt: Date.now()
           }).then(function () {
             state.editingId = null;
             $("listArea").innerHTML = "";
@@ -2118,6 +2229,7 @@
         if ((btn = e.target.closest("[data-confirm-delete]"))) {
           var delId = btn.getAttribute("data-confirm-delete");
           if (!todosRef) return;
+          markOwnOp(delId, "deleted");
           todosRef.child(delId).remove().then(function () {
             state.editingId = null;
             state.confirmDeleteId = null;
@@ -2427,7 +2539,10 @@
           updates["lists/items/" + listsRef.child("items").push().key] = {
             name: name,
             color: RAINBOW[(colorBase + i) % RAINBOW.length].color,
-            sortOrder: order
+            sortOrder: order,
+            createdBy: myEmail(),
+            updatedBy: myEmail(),
+            updatedAt: Date.now()
           };
         });
         return db.ref().update(updates).then(function () {
@@ -2437,9 +2552,16 @@
         });
       }
       function writeImportedTodos(items, mode) {
+        var now = Date.now();
+        items.forEach(function (item) {
+          if (!item.createdBy) item.createdBy = myEmail();
+          item.updatedBy = myEmail();
+          item.updatedAt = now;
+        });
         if (mode === "overwrite") {
+          Object.keys(state.todos).forEach(function (id) { markOwnOp(id, "deleted"); });
           var all = {};
-          items.forEach(function (item) { var k = todosRef.push().key; notifyOwnIds[k] = true; all[k] = item; });
+          items.forEach(function (item) { var k = todosRef.push().key; markOwnOp(k, "added"); all[k] = item; });
           return todosRef.set(all);
         }
         /* 附加：分批寫入，避免一次更新太大。 */
@@ -2448,7 +2570,7 @@
           (function (chunk) {
             chain = chain.then(function () {
               var updates = {};
-              chunk.forEach(function (item) { var k = todosRef.push().key; notifyOwnIds[k] = true; updates["todos/" + k] = item; });
+              chunk.forEach(function (item) { var k = todosRef.push().key; markOwnOp(k, "added"); updates["todos/" + k] = item; });
               return db.ref().update(updates);
             });
           })(items.slice(start, start + 200));
@@ -2574,7 +2696,7 @@
         setText("#deniedEmail", "");
         var notifyBtn = clone.querySelector("#notifyBtn");
         if (notifyBtn) { notifyBtn.textContent = "🔔 開啟通知"; notifyBtn.disabled = false; notifyBtn.removeAttribute("disabled"); notifyBtn.setAttribute("aria-pressed", "false"); }
-        setText("#notifyHint", "網頁開著時，家人新增待辦會跳通知。iPhone 需先把網頁加入主畫面。");
+        setText("#notifyHint", "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。");
         setText("#userLabel", "");
         var userBar = clone.querySelector("#userBar"); if (userBar) userBar.hidden = true;
         Array.prototype.forEach.call(clone.querySelectorAll("details"), function (el) { el.removeAttribute("open"); });
