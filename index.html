@@ -60,7 +60,12 @@
       button { font: inherit; cursor: pointer; color: inherit; }
       input, select, textarea { font: inherit; color: var(--text); }
       input::placeholder, textarea::placeholder { color: var(--dim); opacity: .75; }
-      main { max-width: 768px; margin: 0 auto; padding: 20px 16px 96px; display: flex; flex-direction: column; }
+      main { max-width: 768px; margin: 0 auto; padding: 20px 16px 32px; display: flex; flex-direction: column; }
+      .version-footer {
+        max-width: 768px; margin: 0 auto; padding: 8px 16px calc(32px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        text-align: center; font-size: 0.82rem; color: var(--dim); letter-spacing: 0.02em;
+      }
+      body.elder .version-footer { font-size: 1.05rem; }
       @media (min-width: 640px) { main { padding-left: 24px; padding-right: 24px; } }
       main[hidden] { display: none; }
 
@@ -713,6 +718,9 @@
 ]</pre>
       </details>
     </main>
+
+    <!-- 版本資訊：之後每次修改頁面，請同步更新版本號（遞增）與修改日期 -->
+    <footer class="version-footer">版本 v1.0｜2026-12-31 修改</footer>
 
     <div class="modal-overlay" id="importModal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
