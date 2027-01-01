@@ -60,7 +60,7 @@
       button { font: inherit; cursor: pointer; color: inherit; }
       input, select, textarea { font: inherit; color: var(--text); }
       input::placeholder, textarea::placeholder { color: var(--dim); opacity: .75; }
-      main { max-width: 768px; margin: 0 auto; padding: 14px 16px 32px; display: flex; flex-direction: column; }
+      main { max-width: 768px; margin: 0 auto; padding: 10px 12px 24px; display: flex; flex-direction: column; }
       .version-footer {
         max-width: 768px; margin: 0 auto; padding: 8px 16px calc(32px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         text-align: center; font-size: 0.82rem; color: var(--dim); letter-spacing: 0.02em;
@@ -116,9 +116,9 @@
       .auth-setup pre { background: var(--bg); padding: 12px; border-radius: 8px; font-size: 0.82rem; white-space: pre-wrap; word-break: break-all; }
       .auth-setup .note { color: var(--dim); font-size: 0.9rem; line-height: 1.7; }
       .auth-setup .tool-btn { margin: 4px 8px 4px 0; }
-      .user-bar { display: flex; align-items: center; gap: 8px; justify-content: space-between; width: 100%; min-width: 0; }
+      .user-bar { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; flex: none; }
       .user-bar[hidden] { display: none; }
-      .user-label { flex: 1; min-width: 0; font-size: 0.85rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+      .user-label { min-width: 0; font-size: 0.8rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .user-bar .tool-btn { flex: none; }
       body.elder .auth-title { font-size: 2.5rem; }
       body.elder .auth-sub, body.elder .auth-note { font-size: 1.25rem; }
@@ -127,47 +127,39 @@
       body.elder .user-label { font-size: 1.1rem; }
       body.elder #logoutBtn { font-size: 1.1rem; padding: 10px 20px; }
 
-      /* 概覽：上方集中成一張整齊資訊卡 */
+      /* 概覽：手機精簡成一小條，事項清單盡早露出 */
       .overview {
-        order: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-        align-items: center; gap: 14px 24px; background: var(--surface);
-        border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px;
+        order: 1; background: var(--surface);
+        border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; min-width: 0;
       }
-      .overview-main { min-width: 0; }
-      .date-line { margin: 0; font-size: 0.88rem; color: var(--dim); }
-      h1 { margin: 3px 0 0; font-size: 1.8rem; line-height: 1.2; letter-spacing: -0.01em; }
+      .overview-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+      .date-line { margin: 0; font-size: 0.82rem; color: var(--dim); white-space: nowrap; }
+      h1 { margin: 0; font-size: 1.05rem; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; }
       h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
-      .summary { margin: 5px 0 0; font-size: 0.9rem; line-height: 1.5; color: var(--dim); }
+      .summary { margin: 0; font-size: 0.82rem; line-height: 1.4; color: var(--dim); white-space: nowrap; }
+      .summary:empty { display: none; }
       .summary .over { color: var(--danger); font-weight: 600; }
-      .overview-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-      .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 1.4rem; }
-      .status { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--dim); white-space: nowrap; }
-      .dot { width: 10px; height: 10px; border-radius: 50%; background: #f9a825; flex: none; }
+      .status { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; color: var(--dim); white-space: nowrap; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #f9a825; flex: none; }
       .dot.on { background: var(--accent); }
       .dot.off { background: var(--danger); }
-      .progress-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+      /* 已連線只顯示小圓點；連線中／離線才顯示文字 */
+      .dot.on + #statusText { display: none; }
+      .overview-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
+      .progress-row { display: flex; flex: 1; min-width: 64px; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--dim); font-variant-numeric: tabular-nums; }
       .progress-row[hidden] { display: none; }
-      .progress-track { height: 8px; width: 104px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+      .progress-track { height: 5px; flex: 1; min-width: 36px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
       .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s; }
       .tool-btn {
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
-        border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; white-space: nowrap;
+        border-radius: 999px; padding: 4px 10px; font-size: 0.82rem; white-space: nowrap; min-height: 2rem;
       }
-      .action-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; width: 100%; }
-      .action-row .tool-btn { width: 100%; min-height: 2.5rem; padding: 7px 8px; text-align: center; }
+      .action-row { display: flex; gap: 6px; flex: none; margin-left: auto; }
       .notify-btn { font-weight: 700; }
       .notify-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
       .notify-btn:disabled { opacity: .85; cursor: default; }
-      .notify-hint { margin: 0; font-size: 0.79rem; line-height: 1.5; color: var(--dim); text-align: left; }
       body.elder .notify-btn { font-size: 1.15rem; padding: 10px 20px; }
-      body.elder .notify-hint { font-size: 1rem; }
-      @media (max-width: 640px) {
-        .overview { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px; }
-        h1 { font-size: 1.65rem; }
-        .action-row { grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
-        .action-row .tool-btn { font-size: 0.84rem; padding: 7px 4px; }
-        .progress-track { width: 88px; }
-      }
+      @media (max-width: 520px) { body:not(.elder) .user-label { display: none; } }
 
       /* 匯入確認視窗 */
       .modal-overlay {
@@ -211,7 +203,7 @@
       .overwrite-warn[hidden], .modal-actions[hidden] { display: none; }
 
       .banner {
-        display: none; order: 2; margin-top: 12px; padding: 12px 14px; border-radius: 16px;
+        display: none; order: 2; margin-top: 8px; padding: 12px 14px; border-radius: 16px;
         background: var(--warn-bg); color: var(--warn-text); font-size: 0.92rem; line-height: 1.6;
       }
       .banner.show { display: block; }
@@ -219,61 +211,64 @@
 
       /* 長輩版入口 */
       .elder-entry {
-        order: 3; margin-top: 12px; width: 100%; display: flex; align-items: center; justify-content: space-between;
-        gap: 12px; border: none; border-radius: 16px; background: #000; color: #fff;
-        padding: 12px 18px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+        order: 3; margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; border: none; border-radius: 12px; background: #000; color: #fff;
+        padding: 8px 14px; min-height: 2.5rem; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.2);
       }
       .elder-entry:active { transform: scale(0.995); }
-      .elder-entry .t { display: inline; font-size: 1.12rem; font-weight: 700; }
-      .elder-entry .s { display: inline; margin-left: 10px; font-size: 0.88rem; opacity: .8; }
-      .elder-entry .arrow { flex: none; font-size: 1.35rem; font-weight: 700; }
-      @media (max-width: 520px) { .elder-entry .s { display: block; margin: 2px 0 0; } }
-      .elder-hint { display: none; order: 3; margin-top: 12px; border-radius: 16px; background: var(--accent-soft); padding: 12px 16px; font-size: 1.25rem; line-height: 1.6; font-weight: 500; }
+      .elder-entry .t { display: inline; font-size: 0.95rem; font-weight: 700; }
+      .elder-entry .arrow { flex: none; font-size: 1rem; font-weight: 700; }
+      .elder-hint { display: none; order: 3; margin-top: 8px; border-radius: 16px; background: var(--accent-soft); padding: 12px 16px; font-size: 1.25rem; line-height: 1.6; font-weight: 500; }
       .elder-back {
         display: none; border: 2px solid var(--border); background: var(--surface); color: var(--text);
         border-radius: 16px; padding: 12px 16px; font-size: 1.1rem; font-weight: 700; flex: none;
       }
 
       /* 新增 */
-      .add-box { order: 4; margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; }
+      .add-box { order: 4; margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; min-width: 0; }
       .add-row { display: flex; gap: 8px; }
       .add-row input[type="text"] {
-        flex: 1; min-width: 0; font-size: 1rem; padding: 12px 16px; border: none;
-        border-radius: 16px; background: var(--surface-2); outline: none;
+        flex: 1; min-width: 0; font-size: 1rem; padding: 9px 12px; border: none;
+        border-radius: 12px; background: var(--surface-2); outline: none;
       }
       .add-row input[type="text"]:focus { box-shadow: 0 0 0 2px var(--accent); }
       .add-btn {
         background: var(--accent); color: var(--on-accent); border: none; flex: none;
-        border-radius: 16px; padding: 12px 20px; font-size: 1rem; font-weight: 600;
+        border-radius: 12px; padding: 9px 16px; font-size: 1rem; font-weight: 600;
       }
       .voice-btn {
         border: none; background: var(--accent-soft); color: var(--accent); flex: none;
-        width: 48px; height: 48px; border-radius: 16px; font-size: 1.15rem;
+        width: 44px; height: 44px; min-height: 44px; border-radius: 12px; font-size: 1.1rem;
         display: flex; align-items: center; justify-content: center; gap: 8px;
       }
       .voice-btn .vlabel { display: none; }
       .voice-btn.listening { background: #e53935; color: #fff; animation: pulse 1.2s ease-in-out infinite; }
       @keyframes pulse { 50% { opacity: .65; } }
       @media (prefers-reduced-motion: reduce) { .voice-btn.listening { animation: none; } }
-      .voice-status { margin: 7px 0 0; font-size: 0.86rem; line-height: 1.5; font-weight: 500; color: var(--dim); }
+      .voice-status { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.5; font-weight: 500; color: var(--dim); }
+      .voice-status:empty { display: none; }
       .voice-status.listening { color: #e53935; }
       .form-error { margin: 8px 0 0; font-size: 0.9rem; color: var(--danger); }
 
       .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+      #tagRow { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; margin-top: 8px; padding: 3px 2px 5px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      #tagRow::-webkit-scrollbar { display: none; }
+      #tagRow .tag-label { display: none; }
+      #tagRow .tag-chip, #tagRow .ghost-chip { flex: none; }
       .tag-row .tag-label { margin-right: 2px; font-size: 0.9rem; font-weight: 600; color: var(--dim); }
       .tag-chip {
-        border: none; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 700;
-        box-shadow: 0 1px 2px rgba(0,0,0,.15);
+        border: none; border-radius: 999px; padding: 4px 11px; min-height: 2rem; font-size: 0.82rem; font-weight: 700;
+        box-shadow: 0 1px 2px rgba(0,0,0,.15); white-space: nowrap;
       }
       .tag-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
       .ghost-chip {
-        border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 600;
-        background: none; color: var(--dim);
+        border-radius: 999px; padding: 4px 11px; min-height: 2rem; font-size: 0.82rem; font-weight: 600;
+        background: none; color: var(--dim); white-space: nowrap;
       }
       .ghost-chip.dashed { border: 2px dashed var(--dim); }
       .ghost-chip.solid { border: 2px solid var(--border); }
 
-      .panel { margin-top: 12px; background: var(--surface-2); border-radius: 16px; padding: 12px; }
+      .panel { margin-top: 8px; background: var(--surface-2); border-radius: 16px; padding: 12px; }
       .panel[hidden] { display: none; }
       .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .panel-head p { margin: 0; font-size: 0.9rem; font-weight: 600; }
@@ -301,12 +296,13 @@
       .confirm-text { font-size: 0.9rem; color: var(--danger); }
       .clear-filter { border: none; background: none; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-top: 6px; }
 
-      .quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-      .expand-btn { border: none; background: none; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 500; color: var(--accent); }
-      .quick-chip { border: none; background: none; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 500; color: var(--dim); }
+      .quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+      .expand-btn { border: none; background: none; border-radius: 999px; padding: 4px 8px; min-height: 2rem; font-size: 0.85rem; font-weight: 500; color: var(--accent); }
+      .quick-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 12px; min-height: 2rem; font-size: 0.85rem; font-weight: 500; color: var(--dim); }
+      .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
       .quick-chip[aria-pressed="true"] { color: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
 
-      .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+      .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
       .detail-grid[hidden] { display: none; }
       .field label { display: block; font-size: 0.9rem; font-weight: 500; color: var(--dim); margin-bottom: 4px; }
       .field input, .field select, .field textarea {
@@ -318,49 +314,42 @@
       .field.wide { grid-column: span 2; }
       @media (max-width: 480px) { .detail-grid { grid-template-columns: 1fr; } .field.wide { grid-column: span 1; } }
 
-      /* 篩選 / 排序 / 搜尋：與上方卡片同寬對齊 */
+      /* 篩選 / 排序 / 搜尋：精簡成兩排 */
       .controls {
-        order: 5; margin-top: 12px; background: var(--surface); border: 1px solid var(--border);
-        border-radius: 20px; padding: 12px 16px;
+        order: 5; margin-top: 8px; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 16px; padding: 10px 12px; min-width: 0;
       }
-      .controls-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-      .filters { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; min-width: 0; }
+      .filters { display: flex; flex-wrap: nowrap; gap: 5px; min-width: 0; }
       .filter-btn {
-        flex: 1 1 auto; border: none; border-radius: 999px; padding: 8px 12px; font-size: 0.9rem; font-weight: 700;
+        flex: 1 1 0; min-width: 0; border: none; border-radius: 999px; padding: 5px 2px; min-height: 2rem;
+        font-size: 0.8rem; font-weight: 700;
         background: #757575; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); white-space: nowrap; text-align: center;
       }
       .filter-btn[aria-pressed="true"] { background: #000; }
       .filter-btn .n {
-        margin-left: 6px; border-radius: 999px; background: rgba(255,255,255,.3);
-        padding: 2px 6px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+        margin-left: 3px; border-radius: 999px; background: rgba(255,255,255,.3);
+        padding: 1px 4px; font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums;
       }
+      .controls-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
       .sort-select {
-        flex: none; width: 212px; max-width: 100%;
+        flex: none; width: 128px; max-width: 42%;
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
-        border-radius: 999px; padding: 8px 12px; font-size: 0.9rem;
+        border-radius: 999px; padding: 6px 8px; min-height: 2.25rem; font-size: 0.85rem;
       }
-      .tag-filter-line { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.9rem; }
+      .tag-filter-line { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; }
       .tag-filter-line.show { display: flex; }
       .tag-filter-line .dim { color: var(--dim); }
       .search {
-        width: 100%; margin-top: 10px; font-size: 1rem; padding: 10px 16px;
-        border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); outline: none;
+        flex: 1; min-width: 0; font-size: 0.95rem; padding: 7px 12px;
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); outline: none;
       }
       .search:focus { border-color: var(--accent); background: var(--surface); }
-      .hint-line { margin: 8px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--dim); }
-      @media (max-width: 640px) {
-        .controls { padding: 12px; }
-        .controls-top { flex-direction: column; align-items: stretch; }
-        .filters { width: 100%; }
-        .filter-btn { padding: 8px 8px; font-size: 0.86rem; }
-        .sort-select { width: 100%; }
-      }
 
-      .elder-filters { display: none; order: 5; margin-top: 12px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .elder-filters { display: none; order: 5; margin-top: 8px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
       /* 卡片 */
-      .list-wrap { order: 6; margin-top: 12px; }
-      .list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .list-wrap { order: 6; margin-top: 8px; }
+      .list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
       .card {
         display: flex; overflow: hidden; border: 2px solid var(--card-border); border-radius: 16px;
         background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08);
@@ -368,7 +357,7 @@
       .card.done { background: var(--done-bg); }
       .strip { width: 14px; flex: none; align-self: stretch; }
       @media (min-width: 640px) { .strip { width: 18px; } }
-      .card-inner { flex: 1; min-width: 0; display: flex; gap: 12px; padding: 12px; }
+      .card-inner { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 10px; }
       @media (min-width: 640px) { .card-inner { padding: 16px; } }
       .check {
         margin-top: 2px; width: 44px; height: 44px; flex: none; border-radius: 50%;
@@ -382,7 +371,7 @@
       .card.done .card-title { color: var(--dim); text-decoration: line-through; }
       .important-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e53935; margin-right: 6px; vertical-align: middle; }
       .card-notes { margin: 4px 0 0; font-size: 0.9rem; color: var(--dim); white-space: pre-wrap; word-break: break-word; }
-      .card-meta { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.75rem; }
+      .card-meta { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.75rem; }
       .badge { border-radius: 6px; padding: 4px 8px; font-weight: 600; color: #fff; }
       .badge.assignee { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
       .ts { width: 100%; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -423,17 +412,17 @@
       .btn-delete { background: none; border: none; color: var(--danger); border-radius: 999px; padding: 8px 16px; }
       .btn-delete-solid { background: var(--danger); color: #fff; border: none; border-radius: 999px; padding: 8px 16px; font-weight: 600; }
 
-      .done-section { margin-top: 20px; }
+      .done-section { margin-top: 12px; }
       .done-toggle {
         width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
         border: 2px solid var(--border); background: var(--surface); color: var(--text);
-        border-radius: 16px; padding: 14px 16px; font-size: 1rem; font-weight: 700;
+        border-radius: 14px; padding: 10px 16px; font-size: 0.95rem; font-weight: 700;
         box-shadow: 0 1px 2px rgba(0,0,0,.08);
       }
       .done-toggle:hover { border-color: var(--accent); color: var(--accent); }
       .done-toggle:active { transform: scale(0.99); }
       body.elder .done-toggle { border-radius: 20px; padding: 18px 16px; font-size: 1.35rem; }
-      .done-section .list { margin-top: 12px; }
+      .done-section .list { margin-top: 8px; }
       .empty { text-align: center; padding: 56px 16px; color: var(--dim); }
       .empty .big-check { font-size: 2.25rem; color: var(--text); }
       .empty p { margin: 8px 0 0; }
@@ -457,14 +446,20 @@
       /* 長輩版：同一個清單，字大、操作簡單 */
       body.elder .elder-entry { display: none; }
       body.elder .elder-hint { display: block; }
-      body.elder .elder-back { display: block; width: 100%; text-align: center; }
+      body.elder .elder-back { display: block; width: 100%; text-align: center; margin-top: 12px; }
       body.elder .overview { padding: 18px; }
-      body.elder .overview-side { gap: 12px; }
-      body.elder .overview-side .progress-row, body.elder .admin-tool { display: none; }
-      body.elder .action-row { grid-template-columns: 1fr; }
-      body.elder .action-row .tool-btn { min-height: 3.25rem; }
+      body.elder .overview-top { flex-direction: column; align-items: flex-start; gap: 6px; }
+      body.elder .overview-sub { margin-top: 12px; }
+      body.elder .progress-row, body.elder .admin-tool { display: none; }
+      body.elder .action-row { flex: 1; margin-left: 0; }
+      body.elder .action-row .tool-btn { flex: 1; min-height: 3.25rem; }
       body.elder .status { font-size: 1.1rem; }
-      body.elder .user-label { white-space: normal; overflow: visible; }
+      body.elder .dot { width: 12px; height: 12px; }
+      body.elder .dot.on + #statusText { display: inline; }
+      body.elder .user-bar { width: 100%; margin-left: 0; justify-content: space-between; }
+      body.elder .user-label { white-space: normal; overflow: visible; font-size: 1.1rem; }
+      body.elder .summary { white-space: normal; }
+      body.elder h1 { white-space: normal; }
       body.elder .date-line { font-size: 1.25rem; font-weight: 500; }
       body.elder h1 { font-size: 2.5rem; }
       @media (min-width: 640px) { body.elder h1 { font-size: 3rem; } }
@@ -519,7 +514,7 @@
       body.elder .edit-title-row { flex-wrap: wrap; }
       body.elder .edit-title-row input { background: var(--surface-2); border: none; border-radius: 16px; padding: 14px 16px; font-size: 1.4rem; font-weight: 700; }
       body.elder .edit-title-row .voice-btn { width: 100%; }
-      body.elder .tag-chip { padding: 10px 20px; font-size: 1.25rem; }
+      body.elder .tag-chip { padding: 10px 20px; min-height: 3rem; font-size: 1.25rem; }
       body.elder .tag-row .tag-label { font-size: 1.25rem; }
       body.elder .btn-save { flex: 1; border-radius: 16px; padding: 16px; font-size: 1.4rem; font-weight: 700; }
       body.elder .btn-cancel { border: 2px solid var(--border); border-radius: 16px; padding: 16px 24px; font-size: 1.4rem; font-weight: 700; }
@@ -593,32 +588,29 @@
 
     <main id="appMain" hidden>
       <section class="overview">
-        <div class="overview-main">
+        <div class="overview-top">
+          <span class="status"><span class="dot" id="dot"></span><span id="statusText">連線中…</span></span>
           <p class="date-line" id="dateLine"></p>
           <h1 id="headline">待辦事項</h1>
           <p class="summary" id="summaryLine"></p>
-        </div>
-        <div class="overview-side">
-          <button class="elder-back" id="elderBack">一般版</button>
           <div class="user-bar" id="userBar" hidden>
             <span class="user-label" id="userLabel"></span>
             <button class="tool-btn" id="logoutBtn">登出</button>
           </div>
-          <div class="meta-row">
-            <span class="status"><span class="dot" id="dot"></span><span id="statusText">連線中…</span></span>
-            <div class="progress-row" id="progressRow" hidden>
-              <div class="progress-track" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="progressBar">
-                <div class="progress-fill" id="progressFill" style="width:0%"></div>
-              </div>
-              <span id="progressText">0%</span>
+        </div>
+        <button class="elder-back" id="elderBack">一般版</button>
+        <div class="overview-sub">
+          <div class="progress-row" id="progressRow" hidden>
+            <div class="progress-track" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="progressBar">
+              <div class="progress-fill" id="progressFill" style="width:0%"></div>
             </div>
+            <span id="progressText">0%</span>
           </div>
           <div class="action-row">
-            <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false">🔔 開啟通知</button>
-            <button class="tool-btn admin-tool" id="importBtn">⬆ 匯入 JSON</button>
-            <button class="tool-btn admin-tool" id="exportBtn">⬇ 匯出 HTML</button>
+            <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false" aria-label="開啟通知" title="網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。">🔔 通知</button>
+            <button class="tool-btn admin-tool" id="importBtn" aria-label="匯入 JSON" title="匯入 JSON">⬆ 匯入</button>
+            <button class="tool-btn admin-tool" id="exportBtn" aria-label="匯出 HTML（上傳 GitHub 用）" title="匯出 HTML（上傳 GitHub 用）">⬇ 匯出</button>
           </div>
-          <p class="notify-hint" id="notifyHint" role="status">網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。</p>
           <input type="file" id="importFile" accept=".json,application/json" hidden aria-label="選擇要匯入的 JSON 檔案" />
         </div>
       </section>
@@ -626,10 +618,7 @@
       <div class="banner" id="errorBanner" role="alert"></div>
 
       <button class="elder-entry" id="elderEntry" aria-label="切換到長輩版（大字）">
-        <span>
-          <span class="t">長輩版（大字）</span>
-          <span class="s">同一個清單，字放大、點圈圈就完成，資料同步</span>
-        </span>
+        <span class="t">長輩版（大字）</span>
         <span class="arrow" aria-hidden="true">→</span>
       </button>
       <p class="elder-hint">做完一件，就點一下卡片上的圈圈。再點一次圈圈可以復原。要改內容，點卡片下面的「修改這件事」。</p>
@@ -641,7 +630,7 @@
           <button class="voice-btn" id="voiceAdd" aria-label="語音輸入：用說的新增待辦事項" title="語音輸入">🎤<span class="vlabel" id="voiceAddLabel">用說的新增</span></button>
           <button class="add-btn" id="addBtn">新增</button>
         </div>
-        <p class="voice-status" id="voiceAddStatus" role="status">點麥克風可以用說的輸入（中文），說完檢查一下再按「新增」。</p>
+        <p class="voice-status" id="voiceAddStatus" role="status"></p>
         <p class="form-error" id="addError" role="alert" hidden></p>
 
         <div class="tag-row" id="tagRow" role="group" aria-label="標籤"></div>
@@ -659,14 +648,16 @@
 
         <div class="quick-row">
           <button class="expand-btn" id="expandBtn" aria-expanded="false">＋ 到期日 / 負責人 / 備註</button>
-          <span id="quickChips">
-            <button class="quick-chip" id="quickToday" aria-pressed="false">今天</button>
-            <button class="quick-chip" id="quickTomorrow" aria-pressed="false">明天</button>
-            <button class="quick-chip" id="quickImportant" aria-pressed="false">重要</button>
-          </span>
         </div>
 
         <div class="detail-grid" id="addDetail" hidden>
+          <div class="field wide">
+            <span class="quick-chips" id="quickChips">
+              <button type="button" class="quick-chip" id="quickToday" aria-pressed="false">今天</button>
+              <button type="button" class="quick-chip" id="quickTomorrow" aria-pressed="false">明天</button>
+              <button type="button" class="quick-chip" id="quickImportant" aria-pressed="false">重要</button>
+            </span>
+          </div>
           <div class="field">
             <label for="newDue">到期日</label>
             <input type="date" id="newDue" aria-label="到期日" />
@@ -698,25 +689,24 @@
       </div>
 
       <section class="controls" aria-label="篩選與排序">
-        <div class="controls-top">
-          <div class="filters" id="filters" role="group" aria-label="依時間篩選">
-            <button class="filter-btn" data-filter="all" aria-pressed="true">✓ 全部<span class="n" data-count="all" hidden></span></button>
-            <button class="filter-btn" data-filter="today" aria-pressed="false">今天<span class="n" data-count="today" hidden></span></button>
-            <button class="filter-btn" data-filter="later" aria-pressed="false">之後</button>
-            <button class="filter-btn" data-filter="overdue" aria-pressed="false">逾期<span class="n" data-count="overdue" hidden></span></button>
-            <button class="filter-btn" data-filter="done" aria-pressed="false">已完成<span class="n" data-count="done" hidden></span></button>
-          </div>
-          <label for="sortMode" style="position:absolute; left:-9999px">排序方式</label>
-          <select class="sort-select" id="sortMode" aria-label="排序方式">
-            <option value="created" selected>依新增日期（新到舊）</option>
-            <option value="manual">手動排序</option>
-            <option value="due">依到期日</option>
-            <option value="priority">依優先順序</option>
-          </select>
+        <div class="filters" id="filters" role="group" aria-label="依時間篩選">
+          <button class="filter-btn" data-filter="all" aria-pressed="true">✓ 全部<span class="n" data-count="all" hidden></span></button>
+          <button class="filter-btn" data-filter="today" aria-pressed="false">今天<span class="n" data-count="today" hidden></span></button>
+          <button class="filter-btn" data-filter="later" aria-pressed="false">之後</button>
+          <button class="filter-btn" data-filter="overdue" aria-pressed="false">逾期<span class="n" data-count="overdue" hidden></span></button>
+          <button class="filter-btn" data-filter="done" aria-pressed="false">已完成<span class="n" data-count="done" hidden></span></button>
         </div>
         <div class="tag-filter-line" id="tagFilterLine"></div>
-        <input type="search" class="search" id="search" placeholder="搜尋事項、備註或負責人" autocomplete="off" aria-label="搜尋事項" />
-        <p class="hint-line" id="hintLine" hidden>點卡片上的圈圈打勾完成，再點一次圈圈重新打開；要改內容請點卡片右邊的「編輯」。</p>
+        <div class="controls-sub">
+          <input type="search" class="search" id="search" placeholder="搜尋事項、備註或負責人" autocomplete="off" aria-label="搜尋事項" />
+          <label for="sortMode" style="position:absolute; left:-9999px">排序方式</label>
+          <select class="sort-select" id="sortMode" aria-label="排序方式" title="排序方式">
+            <option value="created" selected>新增（新→舊）</option>
+            <option value="manual">手動排序</option>
+            <option value="due">依到期日</option>
+            <option value="priority">依優先序</option>
+          </select>
+        </div>
       </section>
 
       <section class="list-wrap" aria-label="待辦事項">
@@ -728,7 +718,7 @@
         <ol>
           <li><strong>開啟 Google 登入：</strong>Firebase 主控台 → 左邊 <strong>Authentication</strong> →「開始使用」→「Sign-in method」→ 選 <strong>Google</strong> → 啟用，支援信箱選你自己的信箱，儲存。</li>
           <li><strong>加入授權網域：</strong>Authentication →「Settings」→「Authorized domains」→「Add domain」，加入 GitHub Pages 網域，例如 <strong>wwhhsc.github.io</strong>（只填網域，不要加 https://，也不要加 /todo）。沒加這步，登入會出現 unauthorized-domain 錯誤。</li>
-          <li><strong>上傳網頁：</strong>按上方「⬇ 匯出 HTML」下載 index.html（檔名不要改），上傳到 GitHub repo 覆蓋舊檔；repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
+          <li><strong>上傳網頁：</strong>按上方「⬇ 匯出」下載 index.html（檔名不要改），上傳到 GitHub repo 覆蓋舊檔；repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
           <li><strong>先登入測試：</strong>打開 GitHub Pages 網址（像 <strong>你的帳號.github.io/todo</strong>），用 <strong>wuwenhsiung@gmail.com</strong> 登入，確認進得去清單。</li>
           <li><strong>最後換規則：</strong>登入成功後，再到 Firebase 主控台 → Realtime Database →「規則」，換成下面這份並按「發布」。順序不要顛倒：先開登入、登入成功，再換規則，才不會把自己鎖在外面。發布後重新整理網頁，確認清單還看得到。</li>
         </ol>
@@ -752,7 +742,7 @@
         <button class="tool-btn" data-copy-rules="rulesText">複製規則</button>
         <p class="note"><strong>之後加家人帳號，要改兩個地方，少一邊就會被擋：</strong>(1) 這份 index.html 裡搜尋 <strong>ALLOWED_EMAILS</strong>，在名單加一行家人信箱，重新上傳到 GitHub（或請 Muse 改）；(2) 上面規則 <strong>todos</strong>／<strong>lists</strong> 節點的信箱條件加上 <strong>|| auth.token.email == '家人信箱'</strong>，再發布。活動中心版如果也要讓家人用，才把家人信箱也加進 <strong>center</strong> 節點。</p>
         <p class="note"><strong>安全提醒：</strong>換好規則後，只有名單內的 Google 帳號能讀寫資料，知道網址也進不去。網頁程式裡的 Firebase apiKey 本來就要公開放，它只是專案的門牌號碼、不是密碼；GitHub 若寄「金鑰外洩」警告，可以選 False positive 關掉。清單裡仍不要放密碼、證件號碼等敏感資料。</p>
-        <p class="note"><strong>匯入待辦資料：</strong>登入後點頁首「⬆ 匯入 JSON」，選擇 JSON 檔案。格式是陣列，每筆一件事，欄位都可以缺（缺的用預設值），只有 title 是必要的；createdAt / completedAt 可以是毫秒時間戳或 ISO 時間字串。匯入前會先跳確認，可選「補上新的」（標題和建立時間都相同的會自動跳過，避免重複）或「整份覆蓋」（清空目前清單再匯入，請小心）。檔案裡有還不存在的標籤時，會自動建立。</p>
+        <p class="note"><strong>匯入待辦資料：</strong>登入後點頁首「⬆ 匯入」，選擇 JSON 檔案。格式是陣列，每筆一件事，欄位都可以缺（缺的用預設值），只有 title 是必要的；createdAt / completedAt 可以是毫秒時間戳或 ISO 時間字串。匯入前會先跳確認，可選「補上新的」（標題和建立時間都相同的會自動跳過，避免重複）或「整份覆蓋」（清空目前清單再匯入，請小心）。檔案裡有還不存在的標籤時，會自動建立。</p>
         <pre>[
   {
     "title": "衛生局-食藥科（文具.發票）",
@@ -770,7 +760,7 @@
     </main>
 
     <!-- 版本資訊：之後每次修改頁面，請同步更新版本號（遞增）與修改日期時間（含時分秒） -->
-    <footer class="version-footer">版本 v1.5｜2027-01-01 01:16:27 修改</footer>
+    <footer class="version-footer">版本 v1.6｜2027-01-01 11:08:13 修改</footer>
 
     <div class="modal-overlay" id="importModal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
@@ -1006,30 +996,34 @@
       /* ---------- 瀏覽器通知（Notification API） ---------- */
       function notifySupported() { return "Notification" in window; }
       function updateNotifyUI() {
-        var btn = $("notifyBtn"), hint = $("notifyHint");
-        if (!btn || !hint) return;
+        var btn = $("notifyBtn");
+        if (!btn) return;
         if (!notifySupported()) {
-          btn.textContent = "🔔 開啟通知";
+          btn.textContent = "🔔 通知";
           btn.disabled = false;
           btn.setAttribute("aria-pressed", "false");
-          hint.textContent = "這個瀏覽器不支援通知。iPhone 請先把網頁「加入主畫面」（iOS 16.4 以上），再從主畫面打開開啟通知。";
+          btn.setAttribute("aria-label", "開啟通知（此瀏覽器不支援）");
+          btn.title = "這個瀏覽器不支援通知。iPhone 請先把網頁「加入主畫面」（iOS 16.4 以上），再從主畫面打開開啟通知。";
           return;
         }
         if (Notification.permission === "granted") {
-          btn.textContent = "🔔 通知已開啟";
+          btn.textContent = "🔔 已開啟";
           btn.disabled = true;
           btn.setAttribute("aria-pressed", "true");
-          hint.textContent = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知；關掉網頁就收不到。";
+          btn.setAttribute("aria-label", "通知已開啟");
+          btn.title = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知；關掉網頁就收不到。";
         } else if (Notification.permission === "denied") {
-          btn.textContent = "🔔 通知已被封鎖";
+          btn.textContent = "🔔 已封鎖";
           btn.disabled = false;
           btn.setAttribute("aria-pressed", "false");
-          hint.textContent = "通知權限被拒絕了。請到瀏覽器（或 iPhone 主畫面 App）的網站設定裡，把「通知」改成允許，再重新整理。";
+          btn.setAttribute("aria-label", "通知已被封鎖，點看說明");
+          btn.title = "通知權限被拒絕了。請到瀏覽器（或 iPhone 主畫面 App）的網站設定裡，把「通知」改成允許，再重新整理。";
         } else {
-          btn.textContent = "🔔 開啟通知";
+          btn.textContent = "🔔 通知";
           btn.disabled = false;
           btn.setAttribute("aria-pressed", "false");
-          hint.textContent = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。";
+          btn.setAttribute("aria-label", "開啟通知");
+          btn.title = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。";
         }
       }
       function requestNotifyPermission() {
@@ -1285,9 +1279,7 @@
         if (view === "denied") $("deniedEmail").textContent = (user && user.email) || "";
         if (view === "app" && user) {
           $("userBar").hidden = false;
-          $("userLabel").textContent = user.displayName
-            ? user.displayName + "・" + (user.email || "")
-            : (user.email || "");
+          $("userLabel").textContent = user.displayName || "";
         } else {
           $("userBar").hidden = true;
           $("userLabel").textContent = "";
@@ -1782,7 +1774,6 @@
         detail.hidden = !open;
         this.setAttribute("aria-expanded", open ? "true" : "false");
         this.textContent = open ? "收起詳細設定" : "＋ 到期日 / 負責人 / 備註";
-        $("quickChips").style.display = open ? "none" : "";
       });
 
       function addTodo() {
@@ -2072,9 +2063,10 @@
         var dueToday = open.filter(function (t) { return t.due === today; }).length;
         var overdue = open.filter(function (t) { return t.due && t.due < today; }).length;
 
-        $("dateLine").textContent = new Date().toLocaleDateString("zh-TW", {
-          month: "long", day: "numeric", weekday: "long"
-        });
+        var nowDate = new Date();
+        $("dateLine").textContent = state.elder
+          ? nowDate.toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" })
+          : (nowDate.getMonth() + 1) + "/" + nowDate.getDate() + "（" + "日一二三四五六"[nowDate.getDay()] + "）";
         $("headline").innerHTML = !state.loaded ? "待辦事項"
           : open.length === 0
             ? (tasks.length === 0 ? (state.elder ? "還沒有事情" : "開始記下第一件事") : (state.elder ? "全部做完了 🎉" : "全部完成了"))
@@ -2118,7 +2110,6 @@
         Array.prototype.forEach.call(document.querySelectorAll("[data-elder-filter]"), function (btn) {
           btn.setAttribute("aria-pressed", btn.getAttribute("data-elder-filter") === state.elderFilter ? "true" : "false");
         });
-        $("hintLine").hidden = tasks.length === 0;
 
         var line = $("tagFilterLine");
         if (state.tagFilter === null) {
@@ -2743,9 +2734,9 @@
         });
         setText("#deniedEmail", "");
         var notifyBtn = clone.querySelector("#notifyBtn");
-        if (notifyBtn) { notifyBtn.textContent = "🔔 開啟通知"; notifyBtn.disabled = false; notifyBtn.removeAttribute("disabled"); notifyBtn.setAttribute("aria-pressed", "false"); }
-        setText("#notifyHint", "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。");
+        if (notifyBtn) { notifyBtn.textContent = "🔔 通知"; notifyBtn.disabled = false; notifyBtn.removeAttribute("disabled"); notifyBtn.setAttribute("aria-pressed", "false"); notifyBtn.setAttribute("aria-label", "開啟通知"); notifyBtn.title = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。"; }
         setText("#userLabel", "");
+        setText("#voiceAddStatus", "");
         var userBar = clone.querySelector("#userBar"); if (userBar) userBar.hidden = true;
         Array.prototype.forEach.call(clone.querySelectorAll("details"), function (el) { el.removeAttribute("open"); });
         Array.prototype.forEach.call(clone.querySelectorAll("#googleLoginBtn, #switchAccountBtn"), function (el) {
@@ -2760,7 +2751,6 @@
         var detail = clone.querySelector("#addDetail"); if (detail) detail.hidden = true;
         var expand = clone.querySelector("#expandBtn");
         if (expand) { expand.setAttribute("aria-expanded", "false"); expand.textContent = "＋ 到期日 / 負責人 / 備註"; }
-        var quick = clone.querySelector("#quickChips"); if (quick) quick.style.display = "";
         Array.prototype.forEach.call(clone.querySelectorAll("input, textarea"), function (el) {
           if (el.type === "checkbox" || el.type === "radio") el.removeAttribute("checked");
           else el.removeAttribute("value");
