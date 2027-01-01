@@ -60,7 +60,7 @@
       button { font: inherit; cursor: pointer; color: inherit; }
       input, select, textarea { font: inherit; color: var(--text); }
       input::placeholder, textarea::placeholder { color: var(--dim); opacity: .75; }
-      main { max-width: 768px; margin: 0 auto; padding: 20px 16px 32px; display: flex; flex-direction: column; }
+      main { max-width: 768px; margin: 0 auto; padding: 14px 16px 32px; display: flex; flex-direction: column; }
       .version-footer {
         max-width: 768px; margin: 0 auto; padding: 8px 16px calc(32px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         text-align: center; font-size: 0.82rem; color: var(--dim); letter-spacing: 0.02em;
@@ -116,9 +116,10 @@
       .auth-setup pre { background: var(--bg); padding: 12px; border-radius: 8px; font-size: 0.82rem; white-space: pre-wrap; word-break: break-all; }
       .auth-setup .note { color: var(--dim); font-size: 0.9rem; line-height: 1.7; }
       .auth-setup .tool-btn { margin: 4px 8px 4px 0; }
-      .user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+      .user-bar { display: flex; align-items: center; gap: 8px; justify-content: space-between; width: 100%; min-width: 0; }
       .user-bar[hidden] { display: none; }
-      .user-label { font-size: 0.85rem; color: var(--dim); word-break: break-all; text-align: right; }
+      .user-label { flex: 1; min-width: 0; font-size: 0.85rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+      .user-bar .tool-btn { flex: none; }
       body.elder .auth-title { font-size: 2.5rem; }
       body.elder .auth-sub, body.elder .auth-note { font-size: 1.25rem; }
       body.elder .google-btn { font-size: 1.4rem; min-height: 72px; }
@@ -126,34 +127,47 @@
       body.elder .user-label { font-size: 1.1rem; }
       body.elder #logoutBtn { font-size: 1.1rem; padding: 10px 20px; }
 
-      /* 概覽 */
-      .overview { order: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-      .date-line { margin: 0; font-size: 0.9rem; color: var(--dim); }
-      h1 { margin: 4px 0 0; font-size: 1.9rem; line-height: 1.2; letter-spacing: -0.01em; }
+      /* 概覽：上方集中成一張整齊資訊卡 */
+      .overview {
+        order: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+        align-items: center; gap: 14px 24px; background: var(--surface);
+        border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px;
+      }
+      .overview-main { min-width: 0; }
+      .date-line { margin: 0; font-size: 0.88rem; color: var(--dim); }
+      h1 { margin: 3px 0 0; font-size: 1.8rem; line-height: 1.2; letter-spacing: -0.01em; }
       h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
-      .summary { margin: 6px 0 0; font-size: 0.9rem; color: var(--dim); }
+      .summary { margin: 5px 0 0; font-size: 0.9rem; line-height: 1.5; color: var(--dim); }
       .summary .over { color: var(--danger); font-weight: 600; }
-      .overview-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-      .status { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--dim); }
+      .overview-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+      .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 1.4rem; }
+      .status { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--dim); white-space: nowrap; }
       .dot { width: 10px; height: 10px; border-radius: 50%; background: #f9a825; flex: none; }
       .dot.on { background: var(--accent); }
       .dot.off { background: var(--danger); }
-      .progress-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+      .progress-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--dim); font-variant-numeric: tabular-nums; }
       .progress-row[hidden] { display: none; }
-      .progress-track { height: 8px; width: 112px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+      .progress-track { height: 8px; width: 104px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
       .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s; }
       .tool-btn {
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
-        border-radius: 999px; padding: 6px 14px; font-size: 0.9rem;
+        border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; white-space: nowrap;
       }
-      .tool-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-      .notify-row { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 320px; }
+      .action-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; width: 100%; }
+      .action-row .tool-btn { width: 100%; min-height: 2.5rem; padding: 7px 8px; text-align: center; }
       .notify-btn { font-weight: 700; }
       .notify-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
       .notify-btn:disabled { opacity: .85; cursor: default; }
-      .notify-hint { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--dim); text-align: right; }
+      .notify-hint { margin: 0; font-size: 0.79rem; line-height: 1.5; color: var(--dim); text-align: left; }
       body.elder .notify-btn { font-size: 1.15rem; padding: 10px 20px; }
       body.elder .notify-hint { font-size: 1rem; }
+      @media (max-width: 640px) {
+        .overview { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px; }
+        h1 { font-size: 1.65rem; }
+        .action-row { grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+        .action-row .tool-btn { font-size: 0.84rem; padding: 7px 4px; }
+        .progress-track { width: 88px; }
+      }
 
       /* 匯入確認視窗 */
       .modal-overlay {
@@ -197,7 +211,7 @@
       .overwrite-warn[hidden], .modal-actions[hidden] { display: none; }
 
       .banner {
-        display: none; order: 2; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+        display: none; order: 2; margin-top: 12px; padding: 12px 14px; border-radius: 16px;
         background: var(--warn-bg); color: var(--warn-text); font-size: 0.92rem; line-height: 1.6;
       }
       .banner.show { display: block; }
@@ -205,22 +219,23 @@
 
       /* 長輩版入口 */
       .elder-entry {
-        order: 3; margin-top: 20px; width: 100%; display: flex; align-items: center; justify-content: space-between;
+        order: 3; margin-top: 12px; width: 100%; display: flex; align-items: center; justify-content: space-between;
         gap: 12px; border: none; border-radius: 16px; background: #000; color: #fff;
-        padding: 16px 20px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+        padding: 12px 18px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.2);
       }
       .elder-entry:active { transform: scale(0.995); }
-      .elder-entry .t { display: block; font-size: 1.25rem; font-weight: 700; }
-      .elder-entry .s { display: block; margin-top: 2px; font-size: 0.9rem; opacity: .8; }
-      .elder-entry .arrow { font-size: 1.5rem; font-weight: 700; }
-      .elder-hint { display: none; order: 3; margin-top: 16px; border-radius: 16px; background: var(--accent-soft); padding: 12px 16px; font-size: 1.25rem; line-height: 1.6; font-weight: 500; }
+      .elder-entry .t { display: inline; font-size: 1.12rem; font-weight: 700; }
+      .elder-entry .s { display: inline; margin-left: 10px; font-size: 0.88rem; opacity: .8; }
+      .elder-entry .arrow { flex: none; font-size: 1.35rem; font-weight: 700; }
+      @media (max-width: 520px) { .elder-entry .s { display: block; margin: 2px 0 0; } }
+      .elder-hint { display: none; order: 3; margin-top: 12px; border-radius: 16px; background: var(--accent-soft); padding: 12px 16px; font-size: 1.25rem; line-height: 1.6; font-weight: 500; }
       .elder-back {
         display: none; border: 2px solid var(--border); background: var(--surface); color: var(--text);
         border-radius: 16px; padding: 12px 16px; font-size: 1.1rem; font-weight: 700; flex: none;
       }
 
       /* 新增 */
-      .add-box { order: 4; margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 14px; }
+      .add-box { order: 4; margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; }
       .add-row { display: flex; gap: 8px; }
       .add-row input[type="text"] {
         flex: 1; min-width: 0; font-size: 1rem; padding: 12px 16px; border: none;
@@ -240,11 +255,11 @@
       .voice-btn.listening { background: #e53935; color: #fff; animation: pulse 1.2s ease-in-out infinite; }
       @keyframes pulse { 50% { opacity: .65; } }
       @media (prefers-reduced-motion: reduce) { .voice-btn.listening { animation: none; } }
-      .voice-status { margin: 8px 0 0; font-size: 0.9rem; font-weight: 500; color: var(--dim); }
+      .voice-status { margin: 7px 0 0; font-size: 0.86rem; line-height: 1.5; font-weight: 500; color: var(--dim); }
       .voice-status.listening { color: #e53935; }
       .form-error { margin: 8px 0 0; font-size: 0.9rem; color: var(--danger); }
 
-      .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+      .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
       .tag-row .tag-label { margin-right: 2px; font-size: 0.9rem; font-weight: 600; color: var(--dim); }
       .tag-chip {
         border: none; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 700;
@@ -286,7 +301,7 @@
       .confirm-text { font-size: 0.9rem; color: var(--danger); }
       .clear-filter { border: none; background: none; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-top: 6px; }
 
-      .quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+      .quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
       .expand-btn { border: none; background: none; border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 500; color: var(--accent); }
       .quick-chip { border: none; background: none; border-radius: 999px; padding: 6px 14px; font-size: 0.9rem; font-weight: 500; color: var(--dim); }
       .quick-chip[aria-pressed="true"] { color: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
@@ -303,13 +318,16 @@
       .field.wide { grid-column: span 2; }
       @media (max-width: 480px) { .detail-grid { grid-template-columns: 1fr; } .field.wide { grid-column: span 1; } }
 
-      /* 篩選 / 排序 / 搜尋 */
-      .controls { order: 5; margin-top: 24px; }
+      /* 篩選 / 排序 / 搜尋：與上方卡片同寬對齊 */
+      .controls {
+        order: 5; margin-top: 12px; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 20px; padding: 12px 16px;
+      }
       .controls-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-      .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+      .filters { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; min-width: 0; }
       .filter-btn {
-        border: none; border-radius: 12px; padding: 8px 14px; font-size: 0.9rem; font-weight: 700;
-        background: #757575; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15);
+        flex: 1 1 auto; border: none; border-radius: 999px; padding: 8px 12px; font-size: 0.9rem; font-weight: 700;
+        background: #757575; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); white-space: nowrap; text-align: center;
       }
       .filter-btn[aria-pressed="true"] { background: #000; }
       .filter-btn .n {
@@ -317,20 +335,28 @@
         padding: 2px 6px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
       }
       .sort-select {
+        flex: none; width: 212px; max-width: 100%;
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
         border-radius: 999px; padding: 8px 12px; font-size: 0.9rem;
       }
-      .tag-filter-line { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.9rem; }
+      .tag-filter-line { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.9rem; }
       .tag-filter-line.show { display: flex; }
       .tag-filter-line .dim { color: var(--dim); }
       .search {
-        width: 100%; margin-top: 12px; font-size: 1rem; padding: 10px 16px;
-        border: 1px solid var(--border); border-radius: 16px; background: var(--surface); outline: none;
+        width: 100%; margin-top: 10px; font-size: 1rem; padding: 10px 16px;
+        border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); outline: none;
       }
-      .search:focus { border-color: var(--accent); }
-      .hint-line { margin: 10px 0 0; font-size: 0.9rem; color: var(--dim); }
+      .search:focus { border-color: var(--accent); background: var(--surface); }
+      .hint-line { margin: 8px 0 0; font-size: 0.86rem; line-height: 1.5; color: var(--dim); }
+      @media (max-width: 640px) {
+        .controls { padding: 12px; }
+        .controls-top { flex-direction: column; align-items: stretch; }
+        .filters { width: 100%; }
+        .filter-btn { padding: 8px 8px; font-size: 0.86rem; }
+        .sort-select { width: 100%; }
+      }
 
-      .elder-filters { display: none; order: 5; margin-top: 20px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .elder-filters { display: none; order: 5; margin-top: 12px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
       /* 卡片 */
       .list-wrap { order: 6; margin-top: 12px; }
@@ -431,8 +457,14 @@
       /* 長輩版：同一個清單，字大、操作簡單 */
       body.elder .elder-entry { display: none; }
       body.elder .elder-hint { display: block; }
-      body.elder .elder-back { display: block; }
-      body.elder .overview-side .progress-row, body.elder .tool-row { display: none; }
+      body.elder .elder-back { display: block; width: 100%; text-align: center; }
+      body.elder .overview { padding: 18px; }
+      body.elder .overview-side { gap: 12px; }
+      body.elder .overview-side .progress-row, body.elder .admin-tool { display: none; }
+      body.elder .action-row { grid-template-columns: 1fr; }
+      body.elder .action-row .tool-btn { min-height: 3.25rem; }
+      body.elder .status { font-size: 1.1rem; }
+      body.elder .user-label { white-space: normal; overflow: visible; }
       body.elder .date-line { font-size: 1.25rem; font-weight: 500; }
       body.elder h1 { font-size: 2.5rem; }
       @media (min-width: 640px) { body.elder h1 { font-size: 3rem; } }
@@ -446,7 +478,7 @@
       }
       body.elder .elder-filters button[aria-pressed="true"] { background: #000; color: #fff; border-color: #000; }
       body.elder .elder-filters .n { display: block; margin-top: 2px; font-size: 1.1rem; opacity: .8; font-variant-numeric: tabular-nums; }
-      body.elder .add-box { order: 8; margin-top: 28px; border: 2px solid var(--border); border-radius: 24px; padding: 16px; }
+      body.elder .add-box { order: 8; margin-top: 16px; border: 2px solid var(--border); border-radius: 20px; padding: 16px; }
       body.elder .add-box .tag-row, body.elder .quick-row, body.elder .detail-grid, body.elder .panel { display: none !important; }
       body.elder .add-label { display: block !important; font-size: 1.25rem; font-weight: 700; margin-bottom: 10px; }
       body.elder .add-row { flex-wrap: wrap; }
@@ -561,7 +593,7 @@
 
     <main id="appMain" hidden>
       <section class="overview">
-        <div>
+        <div class="overview-main">
           <p class="date-line" id="dateLine"></p>
           <h1 id="headline">待辦事項</h1>
           <p class="summary" id="summaryLine"></p>
@@ -572,21 +604,21 @@
             <span class="user-label" id="userLabel"></span>
             <button class="tool-btn" id="logoutBtn">登出</button>
           </div>
-          <span class="status"><span class="dot" id="dot"></span><span id="statusText">連線中…</span></span>
-          <div class="progress-row" id="progressRow" hidden>
-            <div class="progress-track" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="progressBar">
-              <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          <div class="meta-row">
+            <span class="status"><span class="dot" id="dot"></span><span id="statusText">連線中…</span></span>
+            <div class="progress-row" id="progressRow" hidden>
+              <div class="progress-track" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="progressBar">
+                <div class="progress-fill" id="progressFill" style="width:0%"></div>
+              </div>
+              <span id="progressText">0%</span>
             </div>
-            <span id="progressText">0%</span>
           </div>
-          <div class="notify-row">
+          <div class="action-row">
             <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false">🔔 開啟通知</button>
-            <p class="notify-hint" id="notifyHint" role="status">網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。</p>
+            <button class="tool-btn admin-tool" id="importBtn">⬆ 匯入 JSON</button>
+            <button class="tool-btn admin-tool" id="exportBtn">⬇ 匯出 HTML</button>
           </div>
-          <div class="tool-row">
-            <button class="tool-btn" id="importBtn">⬆ 匯入 JSON</button>
-            <button class="tool-btn" id="exportBtn">⬇ 匯出 HTML</button>
-          </div>
+          <p class="notify-hint" id="notifyHint" role="status">網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。</p>
           <input type="file" id="importFile" accept=".json,application/json" hidden aria-label="選擇要匯入的 JSON 檔案" />
         </div>
       </section>
@@ -674,7 +706,6 @@
             <button class="filter-btn" data-filter="overdue" aria-pressed="false">逾期<span class="n" data-count="overdue" hidden></span></button>
             <button class="filter-btn" data-filter="done" aria-pressed="false">已完成<span class="n" data-count="done" hidden></span></button>
           </div>
-          <span class="spacer"></span>
           <label for="sortMode" style="position:absolute; left:-9999px">排序方式</label>
           <select class="sort-select" id="sortMode" aria-label="排序方式">
             <option value="created" selected>依新增日期（新到舊）</option>
@@ -739,7 +770,7 @@
     </main>
 
     <!-- 版本資訊：之後每次修改頁面，請同步更新版本號（遞增）與修改日期時間（含時分秒） -->
-    <footer class="version-footer">版本 v1.4｜2026-12-31 17:39:43 修改</footer>
+    <footer class="version-footer">版本 v1.5｜2027-01-01 01:16:27 修改</footer>
 
     <div class="modal-overlay" id="importModal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
