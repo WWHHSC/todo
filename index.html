@@ -568,6 +568,8 @@
             <button type="button" class="tool-btn" data-copy-rules="rulesTextAuth">複製規則</button>
             <p class="note">規則裡的 <strong>center</strong> 是活動中心版共用同一個 Firebase 專案的節點，一起保護才不會被擋掉；沒在用活動中心版可以刪掉那一段。之後加家人信箱，要改兩個地方：這份 index.html 的 <strong>ALLOWED_EMAILS</strong> 名單加一行，上面規則 <strong>todos</strong>／<strong>lists</strong> 節點的信箱條件也要加上家人信箱，少一邊就會被擋（<strong>center</strong> 節點只有活動中心版也要讓他用時才加）。</p>
             <button type="button" class="tool-btn" id="exportBtnAuth">⬇ 匯出 HTML（上傳 GitHub 用）</button>
+            <p class="note">手機通知還需要 <strong>sw.js</strong>：下載後與 index.html 上傳到<strong>同一個 repo 目錄</strong>（檔名不要改、不要放子資料夾），沒有它手機上只會跳頁面提示、不會跳系統通知。</p>
+            <button type="button" class="tool-btn download-sw-btn">⬇ 下載 sw.js</button>
           </details>
         </div>
         <div id="authDenied" hidden>
@@ -605,7 +607,7 @@
             <span id="progressText">0%</span>
           </div>
           <div class="action-row">
-            <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false" aria-label="開啟通知" title="網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。">🔔 通知</button>
+            <button class="tool-btn notify-btn" id="notifyBtn" aria-pressed="false" aria-label="開啟通知" title="網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知（需 sw.js 與 index.html 同目錄）。iPhone 需先把網頁加入主畫面。">🔔 通知</button>
             <button class="tool-btn admin-tool" id="importBtn" aria-label="匯入 JSON" title="匯入 JSON">⬆ 匯入</button>
             <button class="tool-btn admin-tool" id="exportBtn" aria-label="匯出 HTML（上傳 GitHub 用）" title="匯出 HTML（上傳 GitHub 用）">⬇ 匯出</button>
           </div>
@@ -714,7 +716,7 @@
         <ol>
           <li><strong>開啟 Google 登入：</strong>Firebase 主控台 → 左邊 <strong>Authentication</strong> →「開始使用」→「Sign-in method」→ 選 <strong>Google</strong> → 啟用，支援信箱選你自己的信箱，儲存。</li>
           <li><strong>加入授權網域：</strong>Authentication →「Settings」→「Authorized domains」→「Add domain」，加入 GitHub Pages 網域，例如 <strong>wwhhsc.github.io</strong>（只填網域，不要加 https://，也不要加 /todo）。沒加這步，登入會出現 unauthorized-domain 錯誤。</li>
-          <li><strong>上傳網頁：</strong>按上方「⬇ 匯出」下載 index.html（檔名不要改），上傳到 GitHub repo 覆蓋舊檔；repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
+          <li><strong>上傳網頁：</strong>按上方「⬇ 匯出」下載 index.html（檔名不要改），上傳到 GitHub repo 覆蓋舊檔；通知用的 <strong>sw.js</strong> 也要一起上傳到<strong>同一個目錄</strong>（下方「⬇ 下載 sw.js」可下載，檔名不要改），沒有它手機上只會跳頁面提示、不會跳系統通知。repo 的 <strong>Settings → Pages</strong>，Source 選「Deploy from a branch」，Branch 選 <strong>main</strong>、資料夾選 <strong>/ (root)</strong>，按 Save。</li>
           <li><strong>先登入測試：</strong>打開 GitHub Pages 網址（像 <strong>你的帳號.github.io/todo</strong>），用 <strong>wuwenhsiung@gmail.com</strong> 登入，確認進得去清單。</li>
           <li><strong>最後換規則：</strong>登入成功後，再到 Firebase 主控台 → Realtime Database →「規則」，換成下面這份並按「發布」。順序不要顛倒：先開登入、登入成功，再換規則，才不會把自己鎖在外面。發布後重新整理網頁，確認清單還看得到。</li>
         </ol>
@@ -738,6 +740,10 @@
         <button class="tool-btn" data-copy-rules="rulesText">複製規則</button>
         <p class="note"><strong>之後加家人帳號，要改兩個地方，少一邊就會被擋：</strong>(1) 這份 index.html 裡搜尋 <strong>ALLOWED_EMAILS</strong>，在名單加一行家人信箱，重新上傳到 GitHub（或請 Muse 改）；(2) 上面規則 <strong>todos</strong>／<strong>lists</strong> 節點的信箱條件加上 <strong>|| auth.token.email == '家人信箱'</strong>，再發布。活動中心版如果也要讓家人用，才把家人信箱也加進 <strong>center</strong> 節點。</p>
         <p class="note"><strong>安全提醒：</strong>換好規則後，只有名單內的 Google 帳號能讀寫資料，知道網址也進不去。網頁程式裡的 Firebase apiKey 本來就要公開放，它只是專案的門牌號碼、不是密碼；GitHub 若寄「金鑰外洩」警告，可以選 False positive 關掉。清單裡仍不要放密碼、證件號碼等敏感資料。</p>
+        <p class="note"><strong>手機通知（sw.js）：</strong>手機瀏覽器不能用頁面裡的通知，必須由 service worker 發出（persistent notification）。請按「⬇ 下載 sw.js」下載後，與 index.html 上傳到<strong>同一個 repo 目錄</strong>（檔名就是 <strong>sw.js</strong>，不要改名、不要放子資料夾）。之後更新 index.html 時 sw.js 不用重傳。iPhone 還要先把網頁「加入主畫面」（iOS 16.4 以上），再從主畫面打開開啟通知。</p>
+        <pre id="swText"></pre>
+        <button class="tool-btn download-sw-btn" id="downloadSwBtn">⬇ 下載 sw.js</button>
+        <button class="tool-btn" data-copy-rules="swText">複製 sw.js 內容</button>
         <p class="note"><strong>匯入待辦資料：</strong>登入後點頁首「⬆ 匯入」，選擇 JSON 檔案。格式是陣列，每筆一件事，欄位都可以缺（缺的用預設值），只有 title 是必要的；createdAt / completedAt 可以是毫秒時間戳或 ISO 時間字串。匯入前會先跳確認，可選「補上新的」（標題和建立時間都相同的會自動跳過，避免重複）或「整份覆蓋」（清空目前清單再匯入，請小心）。檔案裡有還不存在的標籤時，會自動建立。</p>
         <pre>[
   {
@@ -756,7 +762,7 @@
     </main>
 
     <!-- 版本資訊：之後每次修改頁面，請同步更新版本號（遞增）與修改日期時間（含時分秒） -->
-    <footer class="version-footer">版本 v1.7｜2027-01-01 11:38:30 修改</footer>
+    <footer class="version-footer">版本 v1.8｜2027-01-02 18:01:42 修改</footer>
 
     <div class="modal-overlay" id="importModal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
@@ -989,7 +995,72 @@
         return list ? list.id : "tag:" + task.tag;
       }
 
-      /* ---------- 瀏覽器通知（Notification API） ---------- */
+      /* ---------- 瀏覽器通知（service worker persistent notification） ----------
+         手機瀏覽器（尤其 Android Chrome）用頁面裡的 Notification 建構子會直接
+         throw TypeError，通知一律改由 service worker 的
+         registration.showNotification() 發出。sw.js 必須與 index.html 放在
+         同一個目錄（相對路徑註冊，GitHub Pages 子路徑也能用）；註冊失敗、
+         不支援或 showNotification 出錯時，改跳頁面 toast，不讓頁面出錯。
+         下方 SW_SOURCE 就是 sw.js 的完整內容，設定區可直接下載或複製。 */
+      var SW_SOURCE = [
+        "// 待辦事項通知 service worker（sw.js）",
+        "// 與 index.html 放在同一個目錄（GitHub repo 根目錄），手機通知靠它發出。",
+        "self.addEventListener('install', function (event) {",
+        "  event.waitUntil(self.skipWaiting());",
+        "});",
+        "",
+        "self.addEventListener('activate', function (event) {",
+        "  event.waitUntil(self.clients.claim());",
+        "});",
+        "",
+        "self.addEventListener('notificationclick', function (event) {",
+        "  event.notification.close();",
+        "  var dataUrl = event.notification.data && event.notification.data.url;",
+        "  var targetUrl = dataUrl ? new URL(dataUrl, self.registration.scope).href : self.registration.scope;",
+        "  event.waitUntil(",
+        "    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {",
+        "      for (var i = 0; i < clientList.length; i++) {",
+        "        if ('focus' in clientList[i]) return clientList[i].focus();",
+        "      }",
+        "      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);",
+        "    })",
+        "  );",
+        "});",
+        ""
+      ].join("\n");
+      var swRegistration = null;
+      var swRegistrationPromise = null;
+      var swRegistrationFailed = false;
+      function registerServiceWorker() {
+        if (swRegistrationPromise) return swRegistrationPromise;
+        if (!("serviceWorker" in navigator)) {
+          swRegistrationFailed = true;
+          swRegistrationPromise = Promise.resolve(null);
+          return swRegistrationPromise;
+        }
+        try {
+          swRegistrationPromise = navigator.serviceWorker.register("sw.js").then(function (reg) {
+            swRegistration = reg;
+            swRegistrationFailed = false;
+            updateNotifyUI();
+            return reg;
+          }).catch(function () {
+            /* sw.js 還沒上傳、或這個環境不給註冊：記下來，通知改跳 toast。 */
+            swRegistration = null;
+            swRegistrationFailed = true;
+            updateNotifyUI();
+            return null;
+          });
+        } catch (e) {
+          swRegistrationFailed = true;
+          swRegistrationPromise = Promise.resolve(null);
+        }
+        return swRegistrationPromise;
+      }
+      function notifyIcon() {
+        var link = document.querySelector('link[rel="apple-touch-icon"]');
+        return (link && link.href) || "";
+      }
       function notifySupported() { return "Notification" in window; }
       function updateNotifyUI() {
         var btn = $("notifyBtn");
@@ -1007,7 +1078,9 @@
           btn.disabled = true;
           btn.setAttribute("aria-pressed", "true");
           btn.setAttribute("aria-label", "通知已開啟");
-          btn.title = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知；關掉網頁就收不到。";
+          btn.title = swRegistrationFailed
+            ? "通知已開啟，但找不到同目錄的 sw.js，手機上只會跳頁面提示。請把 sw.js 上傳到與 index.html 同一個目錄後重新整理（設定區可下載）。"
+            : "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知；關掉網頁就收不到。";
         } else if (Notification.permission === "denied") {
           btn.textContent = "🔔 已封鎖";
           btn.disabled = false;
@@ -1023,6 +1096,8 @@
         }
       }
       function requestNotifyPermission() {
+        /* 先啟動註冊（不等待，避免吃掉這次點擊的授權時機），權限照常同步請求。 */
+        registerServiceWorker();
         if (!notifySupported()) {
           updateNotifyUI();
           toast("這個瀏覽器不支援通知，iPhone 請先加入主畫面再試。", true);
@@ -1034,9 +1109,18 @@
           return;
         }
         try {
+          var doneCalled = false;
           var done = function () {
+            if (doneCalled) return;
+            doneCalled = true;
             updateNotifyUI();
-            if (Notification.permission === "granted") toast("通知已開啟，家人新增、修改、完成或刪除待辦時會提醒你。");
+            if (Notification.permission === "granted") {
+              registerServiceWorker().then(function (reg) {
+                updateNotifyUI();
+                if (reg) toast("通知已開啟，家人新增、修改、完成或刪除待辦時會提醒你。");
+                else toast("通知已開啟，但 sw.js 還沒上傳，手機上只會跳頁面提示。請把 sw.js 上傳到與 index.html 同一個目錄（設定區可下載）。", true);
+              });
+            }
             else if (Notification.permission === "denied") toast("通知權限被拒絕，可到瀏覽器設定改成允許。", true);
           };
           var result = Notification.requestPermission(done);
@@ -1058,7 +1142,10 @@
         ["priority", "重要程度"], ["assignee", "負責人"], ["notes", "備註"]
       ];
       function showTodoNotifications(events) {
-        if (!notifySupported() || Notification.permission !== "granted" || !events.length) return;
+        if (!events.length) return;
+        /* 支援通知但還沒授權（或已封鎖）就安靜不跳；不支援通知的瀏覽器
+           則在 showTodoNotification 裡改跳頁面 toast。 */
+        if (notifySupported() && Notification.permission !== "granted") return;
         /* 同一種變動合併成一則（例如匯入或標籤改名一次動到很多件），不同種類各跳一則。 */
         var groups = {}, order = [];
         events.forEach(function (e) {
@@ -1079,32 +1166,22 @@
             return item.title + (item.tag ? "（" + item.tag + "）" : "");
           }).join("、") + (items.length > 3 ? "…" : "");
         }
-        var options = { body: body, tag: "todo-" + kind + "-" + items[0].id + "-" + Date.now() };
-        function fallbackToast() { toast(title + "：" + body); }
-        try {
-          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
-            navigator.serviceWorker.getRegistration().then(function (reg) {
-              if (reg && reg.showNotification) {
-                reg.showNotification(title, options).catch(fallbackToast);
-              } else {
-                try { bindNotificationClick(new Notification(title, options)); }
-                catch (e) { fallbackToast(); }
-              }
-            }).catch(function () {
-              try { bindNotificationClick(new Notification(title, options)); }
-              catch (e) { fallbackToast(); }
-            });
-          } else {
-            bindNotificationClick(new Notification(title, options));
-          }
-        } catch (e) { fallbackToast(); }
-      }
-      function bindNotificationClick(n) {
-        if (!n) return;
-        n.onclick = function () {
-          try { window.focus(); } catch (e) {}
-          n.close();
+        var options = {
+          body: body,
+          icon: notifyIcon() || undefined,
+          tag: "todo-" + kind + "-" + items[0].id + "-" + Date.now(),
+          data: { url: "./" }
         };
+        function fallbackToast() { toast(title + "：" + body); }
+        /* 一律走 service worker 的 persistent notification（手機上唯一
+           不會出錯的發法）；點通知回頁面由 sw.js 的 notificationclick 處理。
+           註冊失敗、不支援或發送出錯，一律改跳頁面 toast。 */
+        registerServiceWorker().then(function (reg) {
+          if (reg && reg.showNotification) {
+            return reg.showNotification(title, options).catch(fallbackToast);
+          }
+          fallbackToast();
+        }).catch(fallbackToast);
       }
       /* 只留比對需要的欄位；排序（sortOrder）變動不通知，避免上下移動一直跳。 */
       function notifySnapshot(todos) {
@@ -1815,6 +1892,7 @@
         }).catch(writeError);
       }
       $("notifyBtn").addEventListener("click", requestNotifyPermission);
+      registerServiceWorker();
       updateNotifyUI();
       $("addBtn").addEventListener("click", addTodo);
       $("newTitle").addEventListener("keydown", function (e) { if (e.key === "Enter") addTodo(); });
@@ -2730,7 +2808,7 @@
         });
         setText("#deniedEmail", "");
         var notifyBtn = clone.querySelector("#notifyBtn");
-        if (notifyBtn) { notifyBtn.textContent = "🔔 通知"; notifyBtn.disabled = false; notifyBtn.removeAttribute("disabled"); notifyBtn.setAttribute("aria-pressed", "false"); notifyBtn.setAttribute("aria-label", "開啟通知"); notifyBtn.title = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知。iPhone 需先把網頁加入主畫面。"; }
+        if (notifyBtn) { notifyBtn.textContent = "🔔 通知"; notifyBtn.disabled = false; notifyBtn.removeAttribute("disabled"); notifyBtn.setAttribute("aria-pressed", "false"); notifyBtn.setAttribute("aria-label", "開啟通知"); notifyBtn.title = "網頁開著時，家人新增、修改、完成或刪除待辦都會跳通知（需 sw.js 與 index.html 同目錄）。iPhone 需先把網頁加入主畫面。"; }
         setText("#userLabel", "");
         setText("#voiceAddStatus", "");
         var userBar = clone.querySelector("#userBar"); if (userBar) userBar.hidden = true;
@@ -2785,19 +2863,36 @@
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-        toast("已下載 index.html，可上傳到 GitHub Pages");
+        toast("已下載 index.html，記得 sw.js 也要一起上傳到同一個目錄");
       }
       $("exportBtn").addEventListener("click", exportHtml);
       $("exportBtnAuth").addEventListener("click", exportHtml);
+
+      /* sw.js 內容顯示在設定區，並可直接下載，與 index.html 一起上傳到同目錄。 */
+      if ($("swText")) $("swText").textContent = SW_SOURCE;
+      Array.prototype.forEach.call(document.querySelectorAll(".download-sw-btn"), function (btn) {
+        btn.addEventListener("click", function () {
+          var blob = new Blob([SW_SOURCE], { type: "text/javascript;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "sw.js";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          toast("已下載 sw.js，請與 index.html 上傳到同一個目錄");
+        });
+      });
 
       Array.prototype.forEach.call(document.querySelectorAll("[data-copy-rules]"), function (btn) {
         btn.addEventListener("click", function () {
           var target = $(btn.getAttribute("data-copy-rules"));
           var text = target ? target.textContent : "";
+          var isSw = btn.getAttribute("data-copy-rules") === "swText";
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () { toast("規則已複製"); });
+            navigator.clipboard.writeText(text).then(function () { toast(isSw ? "sw.js 內容已複製" : "規則已複製"); });
           } else {
-            toast("請長按上方規則文字手動複製");
+            toast(isSw ? "請長按上方 sw.js 文字手動複製" : "請長按上方規則文字手動複製");
           }
         });
       });
